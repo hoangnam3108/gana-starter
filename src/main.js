@@ -15,13 +15,42 @@ import {
   PORTFOLIO_CATEGORIES,
 } from './data/portfolioData.js';
 import { BLOG_ARTICLES } from './data/blogData.js';
+import { SEO_ROUTES, normalizeRoutePath } from './data/routesData.js';
 
 document.documentElement.classList.add('js-ready');
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const BASE_TITLE = document.title;
 const metaDescEl = document.querySelector('meta[name="description"]');
-const BASE_DESCRIPTION = metaDescEl ? metaDescEl.getAttribute('content') || '' : '';
+const canonicalEl = document.querySelector('link[rel="canonical"]');
+const ogUrlEl = document.querySelector('meta[property="og:url"]');
+const ogTitleEl = document.querySelector('meta[property="og:title"]');
+const ogDescEl = document.querySelector('meta[property="og:description"]');
+const twTitleEl = document.querySelector('meta[name="twitter:title"]');
+const twDescEl = document.querySelector('meta[name="twitter:description"]');
+const toastEl = document.getElementById('gana-toast');
+
+let toastTimer = null;
+function showToast(message) {
+  if (!toastEl) return;
+  toastEl.textContent = message;
+  toastEl.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastEl.classList.remove('is-visible');
+  }, 3600);
+}
+
+async function copyAndOpenZalo(text, toastMessage) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    }
+  } catch {
+    // Fallback ignored if browser blocks clipboard without gesture
+  }
+  showToast(toastMessage);
+  window.open('https://zalo.me/0902979699', '_blank', 'noopener,noreferrer');
+}
 
 /* --------------------------------------------------------------------------
    1. Helpers: Vietnamese Normalization & Smart Image Skeleton + onError
@@ -99,6 +128,34 @@ const csSector = document.getElementById('casestudy-sector');
 const csDeliverables = document.getElementById('casestudy-deliverables');
 const csSolution = document.getElementById('casestudy-solution');
 const csOrderBtn = document.getElementById('casestudy-order-btn');
+const csSaveBtn = document.getElementById('casestudy-save-btn');
+const csSaveLabel = document.getElementById('casestudy-save-label');
+
+// Client Moodboard Wishlist
+const moodboardBar = document.getElementById('moodboard-bar');
+const moodboardThumbs = document.getElementById('moodboard-thumbs');
+const moodboardCountText = document.getElementById('moodboard-count-text');
+const moodboardToggleBtn = document.getElementById('moodboard-toggle-btn');
+const moodboardDrawer = document.getElementById('moodboard-drawer');
+const moodboardDrawerList = document.getElementById('moodboard-drawer-list');
+const moodboardClearBtn = document.getElementById('moodboard-clear-btn');
+const moodboardQuoteBtn = document.getElementById('moodboard-quote-btn');
+const moodboardZaloBtn = document.getElementById('moodboard-zalo-btn');
+
+// Interactive Quote Calculator
+const calcItemBtns = Array.from(document.querySelectorAll('[data-calc-item]'));
+const calcTierBtns = Array.from(document.querySelectorAll('[data-calc-tier]'));
+const calcSpeedBtns = Array.from(document.querySelectorAll('[data-calc-speed]'));
+const calcPriceRangeEl = document.getElementById('calc-price-range');
+const calcBundleBadgeEl = document.getElementById('calc-bundle-badge');
+const calcSummaryItemsEl = document.getElementById('calc-summary-items');
+const calcSummaryTierEl = document.getElementById('calc-summary-tier');
+const calcSummaryTimeEl = document.getElementById('calc-summary-time');
+const calcToFormBtn = document.getElementById('calc-to-form-btn');
+const calcToZaloBtn = document.getElementById('calc-to-zalo-btn');
+
+// Multi-Page Route Banner Slot
+const routeBannerSlot = document.getElementById('route-banner-slot');
 
 // Blog & Article Reader
 const blogTabs = Array.from(document.querySelectorAll('[data-blog-tab]'));
@@ -161,7 +218,21 @@ for (let i = 0; i < maxLen; i += 1) {
 }
 categoryLists.all = [...featuredItems, ...remainingItems];
 
+const MOODBOARD_STORAGE_KEY = 'gana_moodboard_v1';
+
+function loadSavedIds() {
+  try {
+    const raw = window.localStorage.getItem(MOODBOARD_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((id) => allItemsMap.has(id));
+  } catch {
+    return [];
+  }
+}
+
 const state = {
+  currentRoute: normalizeRoutePath(window.location.pathname),
   activeCategory: 'all',
   searchQuery: '',
   visibleCount: PAGE_SIZE,
@@ -171,7 +242,135 @@ const state = {
   activeBlogCategory: 'all',
   currentArticle: null,
   lastTriggerEl: null,
+  savedIds: loadSavedIds(),
+  moodboardExpanded: false,
 };
+
+function persistMoodboard() {
+  try {
+    window.localStorage.setItem(MOODBOARD_STORAGE_KEY, JSON.stringify(state.savedIds));
+  } catch {
+    // Ignore private browsing storage quota errors
+  }
+}
+
+function isProjectSaved(id) {
+  return state.savedIds.includes(id);
+}
+
+function syncCaseStudySaveBtn(item) {
+  if (!csSaveBtn || !csSaveLabel || !item) return;
+  const saved = isProjectSaved(item.id);
+  csSaveBtn.classList.toggle('is-saved', saved);
+  csSaveBtn.setAttribute('aria-pressed', String(saved));
+  csSaveLabel.textContent = saved ? 'Đã lưu trong mẫu yêu thích' : 'Lưu vào mẫu yêu thích';
+}
+
+function renderMoodboardBar() {
+  if (!moodboardBar) return;
+  const savedItems = state.savedIds.map((id) => allItemsMap.get(id)).filter(Boolean);
+  const count = savedItems.length;
+
+  moodboardBar.classList.toggle('is-visible', count > 0);
+  moodboardBar.setAttribute('aria-hidden', String(count === 0));
+
+  if (count === 0) {
+    state.moodboardExpanded = false;
+    if (moodboardDrawer) moodboardDrawer.hidden = true;
+    if (moodboardToggleBtn) moodboardToggleBtn.setAttribute('aria-expanded', 'false');
+    return;
+  }
+
+  if (moodboardCountText) {
+    moodboardCountText.textContent = `Đã chọn ${count} mẫu tham khảo`;
+  }
+
+  if (moodboardThumbs) {
+    moodboardThumbs.innerHTML = '';
+    savedItems.slice(0, 3).forEach((item) => {
+      const img = document.createElement('img');
+      img.src = item.src;
+      img.alt = '';
+      img.width = 34;
+      img.height = 34;
+      attachSmartImage(img);
+      moodboardThumbs.appendChild(img);
+    });
+  }
+
+  if (moodboardDrawerList) {
+    moodboardDrawerList.innerHTML = '';
+    savedItems.forEach((item) => {
+      const chip = document.createElement('div');
+      chip.className = 'moodboard-chip';
+
+      const thumb = document.createElement('img');
+      thumb.src = item.src;
+      thumb.alt = item.title;
+      thumb.width = 38;
+      thumb.height = 30;
+      attachSmartImage(thumb);
+
+      const textWrap = document.createElement('div');
+      textWrap.className = 'moodboard-chip__text';
+      textWrap.innerHTML = `<p class="moodboard-chip__title">${item.title}</p><p class="moodboard-chip__cat">${item.categoryLabel} • ${item.id}</p>`;
+
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      rmBtn.className = 'moodboard-chip__rm';
+      rmBtn.dataset.removeSaved = item.id;
+      rmBtn.setAttribute('aria-label', `Bỏ lưu ${item.title}`);
+      rmBtn.textContent = '×';
+
+      chip.append(thumb, textWrap, rmBtn);
+      moodboardDrawerList.appendChild(chip);
+    });
+  }
+
+  if (moodboardDrawer) {
+    moodboardDrawer.hidden = !state.moodboardExpanded;
+  }
+  if (moodboardToggleBtn) {
+    moodboardToggleBtn.setAttribute('aria-expanded', String(state.moodboardExpanded));
+    moodboardToggleBtn.textContent = state.moodboardExpanded ? 'Thu gọn' : 'Xem danh sách';
+  }
+}
+
+function toggleSaveProject(projectId) {
+  if (!allItemsMap.has(projectId)) return;
+  const idx = state.savedIds.indexOf(projectId);
+  const item = allItemsMap.get(projectId);
+  if (idx >= 0) {
+    state.savedIds.splice(idx, 1);
+    showToast(`Đã bỏ lưu “${item.title}”`);
+  } else {
+    state.savedIds.push(projectId);
+    showToast(`Đã lưu “${item.title}” vào bộ mẫu yêu thích (${state.savedIds.length})`);
+  }
+  persistMoodboard();
+
+  // Sync any visible heart button in portfolio grid
+  document.querySelectorAll(`[data-toggle-save="${projectId}"]`).forEach((btn) => {
+    const saved = isProjectSaved(projectId);
+    btn.classList.toggle('is-saved', saved);
+    btn.setAttribute('aria-pressed', String(saved));
+    btn.setAttribute('aria-label', saved ? `Bỏ lưu ${item.title}` : `Lưu mẫu ${item.title}`);
+  });
+
+  if (lightbox && lightbox.classList.contains('is-open')) {
+    const activeItem = state.lightboxItems[state.lightboxIndex];
+    if (activeItem) syncCaseStudySaveBtn(activeItem);
+  }
+  renderMoodboardBar();
+}
+
+function buildMoodboardMessage() {
+  const savedItems = state.savedIds.map((id) => allItemsMap.get(id)).filter(Boolean);
+  const lines = savedItems.map(
+    (item, i) => `${i + 1}. ${item.title} (${item.categoryLabel} – Mã: ${item.id})`
+  );
+  return `Chào Gana Design, mình muốn nhận báo giá cho bộ ${savedItems.length} mẫu tham khảo đã lưu:\n${lines.join('\n')}`;
+}
 
 /* --------------------------------------------------------------------------
    4. Sticky Header, Scrollspy, Back-to-Top & Mobile Menu
@@ -269,6 +468,17 @@ function createPortfolioCard(item, indexInList) {
   const article = document.createElement('article');
   article.className = 'portfolio-card';
 
+  const saved = isProjectSaved(item.id);
+  const heartBtn = document.createElement('button');
+  heartBtn.type = 'button';
+  heartBtn.className = `portfolio-card__heart${saved ? ' is-saved' : ''}`;
+  heartBtn.dataset.toggleSave = item.id;
+  heartBtn.setAttribute('aria-pressed', String(saved));
+  heartBtn.setAttribute('aria-label', saved ? `Bỏ lưu ${item.title}` : `Lưu mẫu ${item.title}`);
+  heartBtn.title = saved ? 'Bỏ lưu mẫu' : 'Lưu mẫu yêu thích';
+  heartBtn.innerHTML =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>';
+
   const trigger = document.createElement('button');
   trigger.type = 'button';
   trigger.className = 'portfolio-card__trigger';
@@ -317,7 +527,7 @@ function createPortfolioCard(item, indexInList) {
   sub.append(sector, cat);
   meta.append(title, sub);
   trigger.append(media, meta);
-  article.appendChild(trigger);
+  article.append(heartBtn, trigger);
   return article;
 }
 
@@ -444,6 +654,7 @@ function updateLightboxView() {
   if (csSector) csSector.textContent = item.sector;
   if (csDeliverables) csDeliverables.textContent = item.deliverables;
   if (csSolution) csSolution.textContent = item.solution;
+  syncCaseStudySaveBtn(item);
 }
 
 function openLightbox(index, triggerEl) {
@@ -478,10 +689,74 @@ function stepLightbox(delta) {
 
 if (portfolioGrid) {
   portfolioGrid.addEventListener('click', (event) => {
+    const heart = event.target.closest('[data-toggle-save]');
+    if (heart) {
+      event.stopPropagation();
+      toggleSaveProject(heart.dataset.toggleSave);
+      return;
+    }
     const btn = event.target.closest('[data-open-lightbox]');
     if (!btn) return;
     const idx = Number.parseInt(btn.dataset.openLightbox, 10);
     if (!Number.isNaN(idx)) openLightbox(idx, btn);
+  });
+}
+
+if (csSaveBtn) {
+  csSaveBtn.addEventListener('click', () => {
+    const item = state.lightboxItems[state.lightboxIndex];
+    if (item) toggleSaveProject(item.id);
+  });
+}
+
+if (moodboardToggleBtn) {
+  moodboardToggleBtn.addEventListener('click', () => {
+    state.moodboardExpanded = !state.moodboardExpanded;
+    renderMoodboardBar();
+  });
+}
+
+if (moodboardClearBtn) {
+  moodboardClearBtn.addEventListener('click', () => {
+    state.savedIds = [];
+    state.moodboardExpanded = false;
+    persistMoodboard();
+    document.querySelectorAll('[data-toggle-save].is-saved').forEach((btn) => {
+      btn.classList.remove('is-saved');
+      btn.setAttribute('aria-pressed', 'false');
+    });
+    renderMoodboardBar();
+    showToast('Đã xóa toàn bộ danh sách mẫu yêu thích');
+  });
+}
+
+if (moodboardDrawerList) {
+  moodboardDrawerList.addEventListener('click', (event) => {
+    const rm = event.target.closest('[data-remove-saved]');
+    if (rm) toggleSaveProject(rm.dataset.removeSaved);
+  });
+}
+
+if (moodboardQuoteBtn) {
+  moodboardQuoteBtn.addEventListener('click', () => {
+    if (!state.savedIds.length) return;
+    const firstItem = allItemsMap.get(state.savedIds[0]);
+    state.moodboardExpanded = false;
+    renderMoodboardBar();
+    jumpToQuoteForm({
+      service: firstItem ? firstItem.serviceValue : 'Logo & Nhận diện',
+      message: buildMoodboardMessage(),
+    });
+  });
+}
+
+if (moodboardZaloBtn) {
+  moodboardZaloBtn.addEventListener('click', () => {
+    if (!state.savedIds.length) return;
+    copyAndOpenZalo(
+      buildMoodboardMessage(),
+      `Đã chép danh sách ${state.savedIds.length} mẫu tham khảo — dán vào Zalo để nhận báo giá ngay!`
+    );
   });
 }
 
@@ -612,8 +887,9 @@ function setArticleSeo(article) {
   let schemaScript = document.getElementById('dynamic-article-schema');
 
   if (!article) {
-    document.title = BASE_TITLE;
-    if (metaDescEl) metaDescEl.setAttribute('content', BASE_DESCRIPTION);
+    const routeCfg = SEO_ROUTES[state.currentRoute] || SEO_ROUTES['/'];
+    document.title = routeCfg.title;
+    if (metaDescEl) metaDescEl.setAttribute('content', routeCfg.description);
     if (schemaScript) schemaScript.remove();
     const url = new URL(window.location.href);
     if (url.searchParams.has('bai-viet')) {
@@ -869,6 +1145,271 @@ document.querySelectorAll('[data-faq-trigger]').forEach((trigger) => {
 });
 
 /* --------------------------------------------------------------------------
+   9.5 Interactive 3-Step Quote Calculator (CRO)
+   -------------------------------------------------------------------------- */
+const CALC_CATALOG = {
+  logo: { label: 'Thiết kế Logo độc bản', min: 2000000, max: 3500000, days: 4, service: 'Logo & Nhận diện' },
+  identity: { label: 'Bộ nhận diện văn phòng', min: 2200000, max: 3800000, days: 4, service: 'Logo & Nhận diện' },
+  packaging: { label: 'Thiết kế Bao bì / Tem nhãn', min: 1800000, max: 3200000, days: 5, service: 'Bao bì & Nhãn mác' },
+  catalogue: { label: 'Catalogue / Hồ sơ năng lực', min: 3000000, max: 5500000, days: 6, service: 'Catalogue & Profile' },
+  banner: { label: 'Banner / Ấn phẩm quảng cáo', min: 800000, max: 1800000, days: 2, service: 'Banner, Poster & Standee' },
+};
+
+const CALC_TIERS = {
+  economy: { label: 'Tiết kiệm', factor: 0.8 },
+  pro: { label: 'Chuyên nghiệp', factor: 1.0 },
+  premium: { label: 'Cao cấp độc quyền', factor: 1.45 },
+};
+
+const CALC_SPEEDS = {
+  standard: { label: 'Tiêu chuẩn (5–7 ngày)', factor: 1.0, timeLabel: '5–7 ngày làm việc' },
+  express: { label: 'Làm gấp (2–3 ngày)', factor: 1.25, timeLabel: '2–3 ngày làm việc (ưu tiên)' },
+};
+
+const calcState = {
+  items: new Set(['logo']),
+  tier: 'pro',
+  speed: 'standard',
+};
+
+function formatVnd(amount) {
+  const rounded = Math.round(amount / 100000) * 100000;
+  return `${rounded.toLocaleString('vi-VN')}đ`;
+}
+
+function getCalculatorEstimate() {
+  const keys = Array.from(calcState.items).filter((k) => CALC_CATALOG[k]);
+  const tier = CALC_TIERS[calcState.tier] || CALC_TIERS.pro;
+  const speed = CALC_SPEEDS[calcState.speed] || CALC_SPEEDS.standard;
+
+  let minSum = 0;
+  let maxSum = 0;
+  let maxDays = 2;
+  keys.forEach((k) => {
+    minSum += CALC_CATALOG[k].min;
+    maxSum += CALC_CATALOG[k].max;
+    maxDays = Math.max(maxDays, CALC_CATALOG[k].days);
+  });
+
+  const hasBundle = keys.length >= 2;
+  const bundleFactor = hasBundle ? 0.9 : 1.0;
+  const minTotal = minSum * tier.factor * speed.factor * bundleFactor;
+  const maxTotal = maxSum * tier.factor * speed.factor * bundleFactor;
+
+  const extraDays = Math.max(0, keys.length - 1);
+  const timeText =
+    calcState.speed === 'express'
+      ? `${Math.max(2, Math.min(3, maxDays))}–${Math.max(3, Math.min(4, maxDays + extraDays))} ngày làm việc (ưu tiên)`
+      : `${Math.max(4, maxDays)}–${Math.max(6, maxDays + 2 + extraDays)} ngày làm việc`;
+
+  return {
+    keys,
+    labels: keys.map((k) => CALC_CATALOG[k].label),
+    primaryService: keys.length ? CALC_CATALOG[keys[0]].service : 'Logo & Nhận diện',
+    tierLabel: tier.label,
+    speedLabel: speed.label,
+    hasBundle,
+    priceRangeText: `${formatVnd(minTotal)} – ${formatVnd(maxTotal)}`,
+    timeText,
+  };
+}
+
+function renderCalculator() {
+  calcItemBtns.forEach((btn) => {
+    const active = calcState.items.has(btn.dataset.calcItem);
+    btn.classList.toggle('is-selected', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+
+  calcTierBtns.forEach((btn) => {
+    const active = btn.dataset.calcTier === calcState.tier;
+    btn.classList.toggle('is-selected', active);
+    btn.setAttribute('aria-checked', String(active));
+  });
+
+  calcSpeedBtns.forEach((btn) => {
+    const active = btn.dataset.calcSpeed === calcState.speed;
+    btn.classList.toggle('is-selected', active);
+    btn.setAttribute('aria-checked', String(active));
+  });
+
+  const est = getCalculatorEstimate();
+  if (calcPriceRangeEl) calcPriceRangeEl.textContent = est.priceRangeText;
+  if (calcBundleBadgeEl) calcBundleBadgeEl.hidden = !est.hasBundle;
+  if (calcSummaryItemsEl) calcSummaryItemsEl.textContent = est.labels.join(', ');
+  if (calcSummaryTierEl) calcSummaryTierEl.textContent = `${est.tierLabel} • ${est.speedLabel}`;
+  if (calcSummaryTimeEl) calcSummaryTimeEl.textContent = est.timeText;
+}
+
+function buildCalculatorMessage() {
+  const est = getCalculatorEstimate();
+  return [
+    'Chào Gana Design, mình vừa dùng công cụ Ước tính chi phí nhanh với lựa chọn:',
+    `- Hạng mục: ${est.labels.join(', ')}`,
+    `- Mức đầu tư: ${est.tierLabel}`,
+    `- Tiến độ: ${est.speedLabel}`,
+    `- Chi phí ước tính tham khảo: ${est.priceRangeText}${est.hasBundle ? ' (đã gồm ưu đãi Combo -10%)' : ''}`,
+    'Nhờ Gana Design gửi báo giá chi tiết và tư vấn giúp mình.',
+  ].join('\n');
+}
+
+calcItemBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const key = btn.dataset.calcItem;
+    if (calcState.items.has(key)) {
+      if (calcState.items.size === 1) {
+        showToast('Vui lòng giữ ít nhất 1 hạng mục thiết kế để ước tính chi phí.');
+        return;
+      }
+      calcState.items.delete(key);
+    } else {
+      calcState.items.add(key);
+    }
+    renderCalculator();
+  });
+});
+
+calcTierBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    calcState.tier = btn.dataset.calcTier;
+    renderCalculator();
+  });
+});
+
+calcSpeedBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    calcState.speed = btn.dataset.calcSpeed;
+    renderCalculator();
+  });
+});
+
+if (calcToFormBtn) {
+  calcToFormBtn.addEventListener('click', () => {
+    const est = getCalculatorEstimate();
+    jumpToQuoteForm({
+      service: est.primaryService,
+      message: buildCalculatorMessage(),
+    });
+  });
+}
+
+if (calcToZaloBtn) {
+  calcToZaloBtn.addEventListener('click', () => {
+    copyAndOpenZalo(
+      buildCalculatorMessage(),
+      'Đã chép bảng ước tính chi phí — dán vào khung chat Zalo để nhận báo giá chi tiết!'
+    );
+  });
+}
+
+/* --------------------------------------------------------------------------
+   9.8 Multi-Page SEO Client-Side History Router (Synced with Prerendered HTML)
+   -------------------------------------------------------------------------- */
+function buildRouteBannerMarkup(route) {
+  const crumbs = (route.breadcrumb || [])
+    .map((c, idx, arr) => {
+      if (idx === arr.length - 1) return `<li aria-current="page">${c.label}</li>`;
+      return `<li><a href="${c.path}" data-route-link>${c.label}</a></li>`;
+    })
+    .join('<li aria-hidden="true">/</li>');
+
+  const pills = [
+    { path: '/dich-vu/thiet-ke-logo', label: 'Thiết kế Logo' },
+    { path: '/dich-vu/thiet-ke-bao-bi', label: 'Thiết kế Bao bì' },
+    { path: '/dich-vu/catalogue-profile', label: 'Catalogue & Profile' },
+    { path: '/du-an', label: 'Kho Dự án' },
+    { path: '/blog', label: 'Blog kiến thức' },
+  ]
+    .map(
+      (link) =>
+        `<a class="route-pill${link.path === route.path ? ' is-active' : ''}" href="${link.path}" data-route-link>${link.label}</a>`
+    )
+    .join('');
+
+  return `<section class="route-hero" id="route-banner" data-active-route="${route.path}">
+    <div class="container">
+      <nav class="route-breadcrumb" aria-label="Breadcrumb"><ol>${crumbs}</ol></nav>
+      <p class="section-eyebrow">${route.eyebrow}</p>
+      <h1 class="route-hero__title">${route.h1}</h1>
+      <p class="route-hero__lead">${route.lead}</p>
+      <div class="route-hero__actions">
+        <a class="btn btn--primary" href="#uoc-tinh-chi-phi">Ước tính chi phí nhanh</a>
+        <a class="btn btn--secondary" href="#lien-he">Nhận báo giá trong 15 phút</a>
+      </div>
+      <nav class="route-switcher" aria-label="Chuyển nhanh trang dịch vụ">${pills}</nav>
+    </div>
+  </section>`;
+}
+
+function applyRoute(rawPathname, { push = false, scroll = true } = {}) {
+  const routePath = normalizeRoutePath(rawPathname);
+  const route = SEO_ROUTES[routePath] || SEO_ROUTES['/'];
+  state.currentRoute = route.path;
+
+  if (push && window.location.pathname !== route.path) {
+    window.history.pushState({ route: route.path }, '', route.path);
+  }
+
+  // Update SEO Head tags dynamically
+  document.title = route.title;
+  if (metaDescEl) metaDescEl.setAttribute('content', route.description);
+  if (canonicalEl) canonicalEl.setAttribute('href', route.canonical);
+  if (ogUrlEl) ogUrlEl.setAttribute('content', route.canonical);
+  if (ogTitleEl) ogTitleEl.setAttribute('content', route.title);
+  if (ogDescEl) ogDescEl.setAttribute('content', route.description);
+  if (twTitleEl) twTitleEl.setAttribute('content', route.title);
+  if (twDescEl) twDescEl.setAttribute('content', route.description);
+
+  // Sync active nav link styling
+  navLinks.forEach((link) => {
+    link.classList.toggle('is-active', link.getAttribute('href') === route.path);
+  });
+
+  // Render or clear dedicated SEO sub-route banner
+  document.body.classList.toggle('is-subroute', !route.isHome);
+  document.body.dataset.route = route.path;
+  if (routeBannerSlot) {
+    routeBannerSlot.innerHTML = route.isHome ? '' : buildRouteBannerMarkup(route);
+  }
+
+  // Sync route-relevant portfolio filter, service selector & calculator
+  if (route.portfolioCategory) {
+    state.searchQuery = '';
+    if (portfolioSearchInput) portfolioSearchInput.value = '';
+    if (portfolioSearchClear) portfolioSearchClear.hidden = true;
+    selectPortfolioCategory(route.portfolioCategory);
+  }
+  if (route.servicePreselect && serviceSelect) {
+    const hasOpt = Array.from(serviceSelect.options).some((o) => o.value === route.servicePreselect);
+    if (hasOpt) serviceSelect.value = route.servicePreselect;
+  }
+  if (route.calcPreselect && route.calcPreselect.length) {
+    calcState.items = new Set(route.calcPreselect);
+    renderCalculator();
+  }
+
+  if (scroll) {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+}
+
+document.addEventListener('click', (event) => {
+  const routeLink = event.target.closest('a[data-route-link]');
+  if (!routeLink) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+
+  const href = routeLink.getAttribute('href');
+  if (!href || !href.startsWith('/')) return;
+  event.preventDefault();
+  setMobileMenu(false);
+  applyRoute(href, { push: true, scroll: true });
+});
+
+window.addEventListener('popstate', () => {
+  applyRoute(window.location.pathname, { push: false, scroll: true });
+});
+
+/* --------------------------------------------------------------------------
    10. Global Keyboard, Legacy Hash & Deep-Link Article Support
    -------------------------------------------------------------------------- */
 document.addEventListener('keydown', (event) => {
@@ -1031,7 +1572,9 @@ PORTFOLIO_CATEGORIES.forEach((cat) => {
 });
 
 // Initial hydration
-renderPortfolio();
+applyRoute(window.location.pathname, { push: false, scroll: false });
 renderBlogGrid('all');
+renderMoodboardBar();
+renderCalculator();
 handleRouteParams();
 window.addEventListener('hashchange', handleRouteParams);

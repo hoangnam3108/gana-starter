@@ -240,7 +240,7 @@
          ==================================================================== -->
     <header class="site-header" id="site-header">
       <div class="container header-inner">
-        <a class="brand-link" href="#trang-chu" aria-label="Gana Design – Về đầu trang">
+        <a class="brand-link" href="/" data-route-link aria-label="Gana Design – Trang chủ">
           <img
             class="brand-mark"
             src="/icons/favicon.png"
@@ -255,12 +255,12 @@
         </a>
 
         <nav class="primary-nav" aria-label="Điều hướng chính">
-          <a class="nav-link" href="#dich-vu" data-nav-link>Dịch vụ</a>
-          <a class="nav-link" href="#du-an" data-nav-link>Dự án</a>
-          <a class="nav-link" href="#bang-gia" data-nav-link>Gói dịch vụ</a>
-          <a class="nav-link" href="#quy-trinh" data-nav-link>Quy trình</a>
-          <a class="nav-link" href="#blog" data-nav-link>Blog</a>
-          <a class="nav-link" href="#faq" data-nav-link>FAQ</a>
+          <a class="nav-link" href="/dich-vu/thiet-ke-logo" data-route-link data-nav-link>Thiết kế Logo</a>
+          <a class="nav-link" href="/dich-vu/thiet-ke-bao-bi" data-route-link data-nav-link>Bao bì</a>
+          <a class="nav-link" href="/dich-vu/catalogue-profile" data-route-link data-nav-link>Catalogue</a>
+          <a class="nav-link" href="/du-an" data-route-link data-nav-link>Dự án</a>
+          <a class="nav-link" href="#uoc-tinh-chi-phi" data-nav-link>Ước tính giá</a>
+          <a class="nav-link" href="/blog" data-route-link data-nav-link>Blog</a>
         </nav>
 
         <div class="header-actions">
@@ -291,12 +291,14 @@
     <div class="mobile-nav" id="mobile-nav" aria-hidden="true">
       <nav class="mobile-nav__panel" aria-label="Điều hướng di động">
         <ul class="mobile-nav__list">
-          <li><a class="mobile-nav__link" href="#dich-vu" data-nav-link>Dịch vụ nổi bật</a></li>
-          <li><a class="mobile-nav__link" href="#du-an" data-nav-link>Dự án tiêu biểu (234+ mẫu)</a></li>
-          <li><a class="mobile-nav__link" href="#bang-gia" data-nav-link>Các gói dịch vụ thiết kế</a></li>
-          <li><a class="mobile-nav__link" href="#quy-trinh" data-nav-link>Quy trình làm việc</a></li>
-          <li><a class="mobile-nav__link" href="#blog" data-nav-link>Blog kiến thức thương hiệu</a></li>
-          <li><a class="mobile-nav__link" href="#faq" data-nav-link>Câu hỏi thường gặp</a></li>
+          <li><a class="mobile-nav__link" href="/" data-route-link>Trang chủ</a></li>
+          <li><a class="mobile-nav__link" href="/dich-vu/thiet-ke-logo" data-route-link>Dịch vụ Thiết kế Logo</a></li>
+          <li><a class="mobile-nav__link" href="/dich-vu/thiet-ke-bao-bi" data-route-link>Dịch vụ Thiết kế Bao bì</a></li>
+          <li><a class="mobile-nav__link" href="/dich-vu/catalogue-profile" data-route-link>Dịch vụ Catalogue &amp; Profile</a></li>
+          <li><a class="mobile-nav__link" href="/du-an" data-route-link>Kho Dự án tiêu biểu (234+ mẫu)</a></li>
+          <li><a class="mobile-nav__link" href="#uoc-tinh-chi-phi">Ước tính chi phí nhanh</a></li>
+          <li><a class="mobile-nav__link" href="/blog" data-route-link>Blog kiến thức thương hiệu</a></li>
+          <li><a class="mobile-nav__link" href="#faq">Câu hỏi thường gặp</a></li>
         </ul>
         <div class="mobile-nav__footer">
           <a class="btn btn--primary btn--full" href="#lien-he">Nhận tư vấn &amp; báo giá miễn phí</a>
@@ -309,6 +311,9 @@
          Main Content
          ==================================================================== -->
     <main id="main-content">
+      <!-- Dedicated SEO Route Banner Slot (Prerendered for sub-routes & hydrated by router) -->
+      <div id="route-banner-slot"></div>
+
       <!-- 1. Hero Section -->
       <section class="hero" id="trang-chu">
         <div class="container hero-grid">
@@ -457,7 +462,7 @@
                 <li class="service-chip">Brand Guidelines</li>
                 <li class="service-chip">File Vector AI/EPS</li>
               </ul>
-              <a class="service-card__cta" href="#du-an" data-jump-category="logo">
+              <a class="service-card__cta" href="/dich-vu/thiet-ke-logo" data-route-link>
                 Xem 80 mẫu Logo
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               </a>
@@ -501,7 +506,7 @@
                 <li class="service-chip">Catalogue sản phẩm</li>
                 <li class="service-chip">Brochure gấp</li>
               </ul>
-              <a class="service-card__cta" href="#du-an" data-jump-category="brochure">
+              <a class="service-card__cta" href="/dich-vu/catalogue-profile" data-route-link>
                 Xem 28 mẫu Catalogue &amp; Profile
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               </a>
@@ -523,7 +528,7 @@
                 <li class="service-chip">Tem nhãn sản phẩm</li>
                 <li class="service-chip">Khuôn bế chuẩn in</li>
               </ul>
-              <a class="service-card__cta" href="#du-an" data-jump-category="packaging">
+              <a class="service-card__cta" href="/dich-vu/thiet-ke-bao-bi" data-route-link>
                 Xem 33 mẫu Bao bì
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
               </a>
@@ -695,8 +700,161 @@
         </div>
       </section>
 
+      <!-- 3.5 Interactive 3-Step Quote Calculator (CRO) -->
+      <section class="section" id="uoc-tinh-chi-phi">
+        <div class="container">
+          <header class="section-header section-header--center reveal">
+            <p class="section-eyebrow">Công cụ dự toán nhanh</p>
+            <h2 class="section-title">Ước tính chi phí thiết kế chỉ trong 30 giây</h2>
+            <p class="section-desc">
+              Chọn hạng mục, mức độ đầu tư và tiến độ mong muốn để xem ngay khoảng ngân sách dự kiến và thời gian bàn giao (tự động ưu đãi 10% khi chọn từ 2 hạng mục).
+            </p>
+          </header>
+
+          <div class="calc-layout">
+            <div class="calc-steps">
+              <!-- Step 1 -->
+              <div class="calc-step-card reveal">
+                <div class="calc-step-head">
+                  <span class="calc-step-num">Bước 1</span>
+                  <h3 class="calc-step-title">Chọn hạng mục cần thiết kế (có thể chọn nhiều)</h3>
+                </div>
+                <div class="calc-options-grid calc-options-grid--two" role="group" aria-label="Chọn hạng mục thiết kế">
+                  <button type="button" class="calc-option is-selected" data-calc-item="logo" aria-pressed="true">
+                    <span>
+                      <span class="calc-option__name">Thiết kế Logo độc bản</span>
+                      <span class="calc-option__sub">2–4 phương án • File Vector AI/EPS/PDF</span>
+                    </span>
+                    <span class="calc-option__check" aria-hidden="true">✓</span>
+                  </button>
+                  <button type="button" class="calc-option" data-calc-item="identity" aria-pressed="false">
+                    <span>
+                      <span class="calc-option__name">Bộ nhận diện văn phòng</span>
+                      <span class="calc-option__sub">Namecard, Phong bì, Tiêu đề thư, Kẹp file</span>
+                    </span>
+                    <span class="calc-option__check" aria-hidden="true">✓</span>
+                  </button>
+                  <button type="button" class="calc-option" data-calc-item="packaging" aria-pressed="false">
+                    <span>
+                      <span class="calc-option__name">Thiết kế Bao bì / Tem nhãn</span>
+                      <span class="calc-option__sub">Khuôn bế Dieline • Chuẩn in CMYK 300 DPI</span>
+                    </span>
+                    <span class="calc-option__check" aria-hidden="true">✓</span>
+                  </button>
+                  <button type="button" class="calc-option" data-calc-item="catalogue" aria-pressed="false">
+                    <span>
+                      <span class="calc-option__name">Catalogue / Hồ sơ năng lực</span>
+                      <span class="calc-option__sub">Bố cục hiện đại • Bản in &amp; PDF tương tác</span>
+                    </span>
+                    <span class="calc-option__check" aria-hidden="true">✓</span>
+                  </button>
+                  <button type="button" class="calc-option" data-calc-item="banner" aria-pressed="false">
+                    <span>
+                      <span class="calc-option__name">Banner / Ấn phẩm quảng cáo</span>
+                      <span class="calc-option__sub">Banner Web/Ads, Poster, Standee, Tờ rơi</span>
+                    </span>
+                    <span class="calc-option__check" aria-hidden="true">✓</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Step 2 -->
+              <div class="calc-step-card reveal">
+                <div class="calc-step-head">
+                  <span class="calc-step-num">Bước 2</span>
+                  <h3 class="calc-step-title">Chọn mức độ đầu tư</h3>
+                </div>
+                <div class="calc-options-grid calc-options-grid--three" role="radiogroup" aria-label="Chọn mức độ đầu tư">
+                  <button type="button" class="calc-option" data-calc-tier="economy" data-calc-radio aria-checked="false" role="radio">
+                    <span>
+                      <span class="calc-option__name">Tiết kiệm</span>
+                      <span class="calc-option__sub">Tinh gọn cho Shop / Startup mới</span>
+                    </span>
+                    <span class="calc-option__check" aria-hidden="true">✓</span>
+                  </button>
+                  <button type="button" class="calc-option is-selected" data-calc-tier="pro" data-calc-radio aria-checked="true" role="radio">
+                    <span>
+                      <span class="calc-option__name">Chuyên nghiệp</span>
+                      <span class="calc-option__sub">Phổ biến nhất cho SME</span>
+                    </span>
+                    <span class="calc-option__check" aria-hidden="true">✓</span>
+                  </button>
+                  <button type="button" class="calc-option" data-calc-tier="premium" data-calc-radio aria-checked="false" role="radio">
+                    <span>
+                      <span class="calc-option__name">Cao cấp độc quyền</span>
+                      <span class="calc-option__sub">Nghiên cứu sâu &amp; bảo hộ 1-1</span>
+                    </span>
+                    <span class="calc-option__check" aria-hidden="true">✓</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Step 3 -->
+              <div class="calc-step-card reveal">
+                <div class="calc-step-head">
+                  <span class="calc-step-num">Bước 3</span>
+                  <h3 class="calc-step-title">Chọn tiến độ hoàn thiện</h3>
+                </div>
+                <div class="calc-options-grid calc-options-grid--two" role="radiogroup" aria-label="Chọn tiến độ thực hiện">
+                  <button type="button" class="calc-option is-selected" data-calc-speed="standard" data-calc-radio aria-checked="true" role="radio">
+                    <span>
+                      <span class="calc-option__name">Tiêu chuẩn (5–7 ngày)</span>
+                      <span class="calc-option__sub">Tối ưu chi phí, kiểm duyệt kỹ lưỡng</span>
+                    </span>
+                    <span class="calc-option__check" aria-hidden="true">✓</span>
+                  </button>
+                  <button type="button" class="calc-option" data-calc-speed="express" data-calc-radio aria-checked="false" role="radio">
+                    <span>
+                      <span class="calc-option__name">Làm gấp (2–3 ngày)</span>
+                      <span class="calc-option__sub">Ưu tiên đội ngũ triển khai nhanh (+25%)</span>
+                    </span>
+                    <span class="calc-option__check" aria-hidden="true">✓</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Estimate Summary -->
+            <aside class="calc-summary reveal" aria-live="polite">
+              <p class="calc-summary__eyebrow">Chi phí ước tính tham khảo</p>
+              <p class="calc-summary__price" id="calc-price-range">2.000.000đ – 3.500.000đ</p>
+              <p class="calc-summary__bundle" id="calc-bundle-badge" hidden>
+                ✦ Đã áp dụng ưu đãi Combo -10% khi chọn nhiều hạng mục
+              </p>
+
+              <div class="calc-summary__meta">
+                <div class="calc-summary__row">
+                  <span class="calc-summary__label">Hạng mục đã chọn</span>
+                  <span class="calc-summary__val" id="calc-summary-items">Thiết kế Logo độc bản</span>
+                </div>
+                <div class="calc-summary__row">
+                  <span class="calc-summary__label">Gói đầu tư</span>
+                  <span class="calc-summary__val" id="calc-summary-tier">Chuyên nghiệp</span>
+                </div>
+                <div class="calc-summary__row">
+                  <span class="calc-summary__label">Thời gian dự kiến</span>
+                  <span class="calc-summary__val" id="calc-summary-time">4–6 ngày làm việc</span>
+                </div>
+              </div>
+
+              <div class="calc-summary__actions">
+                <button type="button" class="btn btn--primary btn--lg btn--full" id="calc-to-form-btn">
+                  Nhận báo giá chi tiết qua Email / Form
+                </button>
+                <button type="button" class="moodboard-zalo-btn btn--full" style="min-height: 48px; font-size: 0.875rem;" id="calc-to-zalo-btn">
+                  Gửi ước tính này qua Zalo ngay
+                </button>
+              </div>
+              <p class="calc-summary__note">
+                Mức giá trên mang tính dự toán nhanh. Gana Design sẽ tư vấn phương án tối ưu nhất theo số lượng mẫu và yêu cầu cụ thể của bạn.
+              </p>
+            </aside>
+          </div>
+        </div>
+      </section>
+
       <!-- 4. Service Packages (Pricing CRO Section) -->
-      <section class="section" id="bang-gia">
+      <section class="section section--surface" id="bang-gia">
         <div class="container">
           <header class="section-header section-header--center reveal">
             <p class="section-eyebrow">Gói dịch vụ tiêu biểu</p>
@@ -1303,7 +1461,7 @@
       <div class="container">
         <div class="footer-grid">
           <div>
-            <a class="brand-link" href="#trang-chu" aria-label="Gana Design – Về đầu trang">
+            <a class="brand-link" href="/" data-route-link aria-label="Gana Design – Trang chủ">
               <img
                 class="brand-mark"
                 src="/icons/favicon.png"
@@ -1336,10 +1494,10 @@
           <div>
             <p class="footer-heading">Dịch vụ thiết kế</p>
             <ul class="footer-links">
-              <li><a class="footer-link" href="#du-an" data-jump-category="logo">Thiết kế Logo &amp; Nhận diện</a></li>
+              <li><a class="footer-link" href="/dich-vu/thiet-ke-logo" data-route-link>Thiết kế Logo &amp; Nhận diện</a></li>
+              <li><a class="footer-link" href="/dich-vu/thiet-ke-bao-bi" data-route-link>Thiết kế Bao bì sản phẩm</a></li>
+              <li><a class="footer-link" href="/dich-vu/catalogue-profile" data-route-link>Catalogue, Brochure &amp; Profile</a></li>
               <li><a class="footer-link" href="#du-an" data-jump-category="poster">Banner, Poster &amp; Standee</a></li>
-              <li><a class="footer-link" href="#du-an" data-jump-category="brochure">Catalogue, Brochure &amp; Profile</a></li>
-              <li><a class="footer-link" href="#du-an" data-jump-category="packaging">Thiết kế Bao bì sản phẩm</a></li>
               <li><a class="footer-link" href="#du-an" data-jump-category="other">Ấn phẩm văn phòng &amp; Khác</a></li>
             </ul>
           </div>
@@ -1347,10 +1505,10 @@
           <div>
             <p class="footer-heading">Khám phá</p>
             <ul class="footer-links">
-              <li><a class="footer-link" href="#trang-chu">Trang chủ</a></li>
-              <li><a class="footer-link" href="#bang-gia">Các gói dịch vụ</a></li>
-              <li><a class="footer-link" href="#quy-trinh">Quy trình làm việc</a></li>
-              <li><a class="footer-link" href="#blog">Blog kiến thức</a></li>
+              <li><a class="footer-link" href="/" data-route-link>Trang chủ</a></li>
+              <li><a class="footer-link" href="/du-an" data-route-link>Kho 234+ dự án thực tế</a></li>
+              <li><a class="footer-link" href="#uoc-tinh-chi-phi">Ước tính chi phí nhanh</a></li>
+              <li><a class="footer-link" href="/blog" data-route-link>Blog kiến thức</a></li>
               <li><a class="footer-link" href="#faq">Câu hỏi thường gặp</a></li>
             </ul>
           </div>
@@ -1431,6 +1589,10 @@
             <button type="button" class="btn btn--primary btn--full" id="casestudy-order-btn">
               Đặt thiết kế mẫu tương tự
             </button>
+            <button type="button" class="btn btn--secondary btn--sm btn--full casestudy-save-btn" id="casestudy-save-btn" aria-pressed="false">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <span id="casestudy-save-label">Lưu vào mẫu yêu thích</span>
+            </button>
             <a class="btn btn--secondary btn--sm btn--full" href="https://zalo.me/0902979699" target="_blank" rel="noopener noreferrer">
               Hỏi báo giá nhanh qua Zalo
             </a>
@@ -1487,5 +1649,39 @@
         </div>
       </article>
     </div>
+    <!-- Floating Client Moodboard Bar -->
+    <aside class="moodboard-bar" id="moodboard-bar" aria-label="Bộ sưu tập mẫu tham khảo đã lưu" aria-hidden="true">
+      <div class="moodboard-drawer" id="moodboard-drawer" hidden>
+        <div class="moodboard-drawer__header">
+          <span>Danh sách mẫu bạn đã lưu (tự động ghi nhớ trên trình duyệt)</span>
+          <button type="button" class="moodboard-clear-btn" id="moodboard-clear-btn">Xóa tất cả</button>
+        </div>
+        <div class="moodboard-drawer__list" id="moodboard-drawer-list"></div>
+      </div>
+
+      <div class="moodboard-bar__main">
+        <div class="moodboard-bar__info">
+          <div class="moodboard-thumbs" id="moodboard-thumbs" aria-hidden="true"></div>
+          <div>
+            <span class="moodboard-bar__count" id="moodboard-count-text">Đã chọn 0 mẫu tham khảo</span>
+            <button type="button" class="moodboard-bar__toggle" id="moodboard-toggle-btn" aria-expanded="false" aria-controls="moodboard-drawer">
+              Xem danh sách
+            </button>
+          </div>
+        </div>
+
+        <div class="moodboard-bar__actions">
+          <button type="button" class="btn btn--primary btn--sm" id="moodboard-quote-btn">
+            Gửi bộ mẫu này nhận báo giá
+          </button>
+          <button type="button" class="moodboard-zalo-btn" id="moodboard-zalo-btn">
+            Gửi Zalo
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Toast Notification -->
+    <div class="gana-toast" id="gana-toast" role="status" aria-live="polite"></div>
   </body>
 </html>
