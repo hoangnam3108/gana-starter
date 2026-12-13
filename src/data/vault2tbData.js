@@ -11,7 +11,7 @@ export const VAULT_PAYMENT_CONFIG = {
   // Cấu hình tài khoản nhận chuyển khoản VietQR (thay bằng số TK thực tế của bạn)
   BANK_ID: 'MB', // Mã ngân hàng chuẩn VietQR: MB, VCB, TCB, ACB, BIDV, VPB, TPB, VIB...
   BANK_NAME: 'MB Bank (Ngân hàng Quân Đội)',
-  ACCOUNT_NO: '0902979699',
+  ACCOUNT_NO: '0906412665',
   ACCOUNT_NAME: 'NGUYEN HOANG NAM',
   QR_TEMPLATE: 'compact2',
   ZALO_URL: 'https://zalo.me/0902979699',
