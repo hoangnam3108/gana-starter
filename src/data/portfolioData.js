@@ -4,57 +4,30 @@
    compatibility in both Vite dev server and production dist/ builds.
    ========================================================================== */
 
-export const FALLBACK_IMAGE = '/images/fallback-placeholder.svg';
+import { IMPORTED_PROJECTS } from './importedProjects.js';
 
-export const PORTFOLIO_CATEGORIES = [
-  {
-    "id": "all",
-    "label": "Tiêu biểu",
-    "count": 165
-  },
-  {
-    "id": "logo",
-    "label": "Thiết kế Logo",
-    "count": 47
-  },
-  {
-    "id": "poster",
-    "label": "Banner & Poster",
-    "count": 36
-  },
-  {
-    "id": "brochure",
-    "label": "Catalogue & Profile",
-    "count": 21
-  },
-  {
-    "id": "packaging",
-    "label": "Thiết kế Bao bì",
-    "count": 26
-  },
-  {
-    "id": "other",
-    "label": "Thiết kế khác",
-    "count": 35
-  }
-];
+export const FALLBACK_IMAGE = '/images/fallback-placeholder.svg';
 
 export const FEATURED_PROJECT_IDS = [
   "logo-1",
+  "imp-logo-ngoc-thao-jewelry",
   "logo-2",
+  "imp-nhan-bo-khop-hoan",
   "brochure-1",
   "packaging-10",
   "poster-3",
   "logo-3",
+  "imp-menu-bbq",
   "brochure-2",
   "packaging-3",
+  "imp-logo-luvina-tea",
   "poster-10",
   "other-2",
   "logo-4",
-  "packaging-11"
+  "packaging-11",
 ];
 
-export const PORTFOLIO_BY_CATEGORY = {
+const BASE_PORTFOLIO_BY_CATEGORY = {
   "logo": [
     {
       "id": "logo-1",
@@ -2376,3 +2349,41 @@ export const PORTFOLIO_BY_CATEGORY = {
     }
   ]
 };
+
+// Merge batch-imported 2026 projects without duplicates
+const mergedByCategory = {
+  logo: [...BASE_PORTFOLIO_BY_CATEGORY.logo],
+  poster: [...BASE_PORTFOLIO_BY_CATEGORY.poster],
+  brochure: [...BASE_PORTFOLIO_BY_CATEGORY.brochure],
+  packaging: [...BASE_PORTFOLIO_BY_CATEGORY.packaging],
+  other: [...BASE_PORTFOLIO_BY_CATEGORY.other],
+};
+
+const seenSrcs = new Set(
+  Object.values(mergedByCategory)
+    .flat()
+    .map((item) => item.src)
+);
+
+for (const item of IMPORTED_PROJECTS) {
+  if (!item || !item.src || seenSrcs.has(item.src)) continue;
+  const bucket = mergedByCategory[item.category] ? item.category : 'other';
+  mergedByCategory[bucket].push(item);
+  seenSrcs.add(item.src);
+}
+
+export const PORTFOLIO_BY_CATEGORY = mergedByCategory;
+
+export const TOTAL_PROJECTS_COUNT = Object.values(PORTFOLIO_BY_CATEGORY).reduce(
+  (sum, list) => sum + list.length,
+  0
+);
+
+export const PORTFOLIO_CATEGORIES = [
+  { id: 'all', label: 'Tiêu biểu', count: TOTAL_PROJECTS_COUNT },
+  { id: 'logo', label: 'Thiết kế Logo', count: PORTFOLIO_BY_CATEGORY.logo.length },
+  { id: 'poster', label: 'Banner & Poster', count: PORTFOLIO_BY_CATEGORY.poster.length },
+  { id: 'brochure', label: 'Catalogue & Profile', count: PORTFOLIO_BY_CATEGORY.brochure.length },
+  { id: 'packaging', label: 'Thiết kế Bao bì', count: PORTFOLIO_BY_CATEGORY.packaging.length },
+  { id: 'other', label: 'Thiết kế khác', count: PORTFOLIO_BY_CATEGORY.other.length },
+];

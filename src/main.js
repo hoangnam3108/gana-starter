@@ -12,6 +12,7 @@ import {
   FALLBACK_IMAGE,
   FEATURED_PROJECT_IDS,
   PORTFOLIO_BY_CATEGORY,
+  PORTFOLIO_CATEGORIES,
 } from './data/portfolioData.js';
 import { BLOG_ARTICLES } from './data/blogData.js';
 
@@ -1022,6 +1023,12 @@ if (contactForm) {
     }
   });
 }
+
+// Sync category tab badges dynamically with real merged counts
+PORTFOLIO_CATEGORIES.forEach((cat) => {
+  const badge = document.querySelector(`[data-tab-count="${cat.id}"]`);
+  if (badge) badge.textContent = String(cat.count);
+});
 
 // Initial hydration
 renderPortfolio();
