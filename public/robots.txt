@@ -1,3 +1,4 @@
 User-agent: *
 Allow: /
-Sitemap: https://www.ganadesign.site/sitemap.xml
+
+Sitemap: https://www.ganadesign.com/sitemap.xml

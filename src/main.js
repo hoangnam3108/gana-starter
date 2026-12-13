@@ -1,0 +1,1030 @@
+/* ==========================================================================
+   Gana Design — Main Application Entry (Native Vite ES Module)
+   Smart Image Fallback + Skeleton, Portfolio Search & Mini Case Study,
+   F99-Style Blog Reader + Dynamic Article SEO, Pricing, FAQ & Formspree CRO
+   ========================================================================== */
+
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/main.css';
+
+import {
+  FALLBACK_IMAGE,
+  FEATURED_PROJECT_IDS,
+  PORTFOLIO_BY_CATEGORY,
+} from './data/portfolioData.js';
+import { BLOG_ARTICLES } from './data/blogData.js';
+
+document.documentElement.classList.add('js-ready');
+
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const BASE_TITLE = document.title;
+const metaDescEl = document.querySelector('meta[name="description"]');
+const BASE_DESCRIPTION = metaDescEl ? metaDescEl.getAttribute('content') || '' : '';
+
+/* --------------------------------------------------------------------------
+   1. Helpers: Vietnamese Normalization & Smart Image Skeleton + onError
+   -------------------------------------------------------------------------- */
+function normalizeVi(str) {
+  return String(str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim();
+}
+
+function attachSmartImage(img, skeletonContainer) {
+  if (!img) return;
+  const wrap = skeletonContainer || img.closest('.img-skeleton');
+
+  const markLoaded = () => {
+    if (wrap) wrap.classList.add('is-loaded');
+  };
+
+  img.addEventListener('load', markLoaded);
+  img.addEventListener('error', () => {
+    if (img.dataset.fallbackApplied === '1') {
+      markLoaded();
+      return;
+    }
+    img.dataset.fallbackApplied = '1';
+    img.src = FALLBACK_IMAGE;
+    img.alt = img.alt || 'Mẫu thiết kế Gana Design';
+    markLoaded();
+  });
+
+  if (img.complete) {
+    if (img.naturalWidth > 0) {
+      markLoaded();
+    } else if (img.dataset.fallbackApplied !== '1') {
+      img.dataset.fallbackApplied = '1';
+      img.src = FALLBACK_IMAGE;
+      markLoaded();
+    }
+  }
+}
+
+document.querySelectorAll('.img-skeleton img').forEach((img) => attachSmartImage(img));
+
+/* --------------------------------------------------------------------------
+   2. DOM References
+   -------------------------------------------------------------------------- */
+const header = document.getElementById('site-header');
+const menuToggle = document.getElementById('menu-toggle');
+const mobileNav = document.getElementById('mobile-nav');
+const backToTopBtn = document.getElementById('back-to-top');
+const navLinks = Array.from(document.querySelectorAll('[data-nav-link]'));
+
+// Portfolio controls
+const portfolioTabs = Array.from(document.querySelectorAll('[data-portfolio-tab]'));
+const portfolioSearchInput = document.getElementById('portfolio-search-input');
+const portfolioSearchClear = document.getElementById('portfolio-search-clear');
+const portfolioGrid = document.getElementById('portfolio-grid');
+const portfolioStatus = document.getElementById('portfolio-status');
+const loadMoreBtn = document.getElementById('portfolio-load-more');
+
+// Mini Case Study Lightbox
+const lightbox = document.getElementById('lightbox-modal');
+const lightboxImgWrap = document.getElementById('lightbox-img-wrap');
+const lightboxImg = document.getElementById('lightbox-img');
+const lightboxCounter = document.getElementById('lightbox-counter');
+const lightboxPrev = document.getElementById('lightbox-prev');
+const lightboxNext = document.getElementById('lightbox-next');
+const lightboxClose = document.getElementById('lightbox-close');
+const csCategory = document.getElementById('casestudy-category');
+const csTitle = document.getElementById('casestudy-title');
+const csSector = document.getElementById('casestudy-sector');
+const csDeliverables = document.getElementById('casestudy-deliverables');
+const csSolution = document.getElementById('casestudy-solution');
+const csOrderBtn = document.getElementById('casestudy-order-btn');
+
+// Blog & Article Reader
+const blogTabs = Array.from(document.querySelectorAll('[data-blog-tab]'));
+const blogGrid = document.getElementById('blog-grid');
+const articleModal = document.getElementById('article-modal');
+const articleDialog = document.getElementById('article-dialog');
+const articleClose = document.getElementById('article-close');
+const articleCoverWrap = document.getElementById('article-cover-wrap');
+const articleCover = document.getElementById('article-cover');
+const articleTag = document.getElementById('article-tag');
+const articleAuthor = document.getElementById('article-author');
+const articleDate = document.getElementById('article-date');
+const articleReadTime = document.getElementById('article-readtime');
+const articleTitle = document.getElementById('article-title');
+const articleLead = document.getElementById('article-lead');
+const articleTocList = document.getElementById('article-toc-list');
+const articleCallout = document.getElementById('article-callout');
+const articleBody = document.getElementById('article-body');
+const articleQuoteBtn = document.getElementById('article-quote-btn');
+const articleRelatedGrid = document.getElementById('article-related-grid');
+
+// Contact Form
+const contactForm = document.getElementById('contact-form');
+const formStatus = document.getElementById('form-status');
+const formSubmitBtn = document.getElementById('form-submit-btn');
+const contactNameInput = document.getElementById('contact-name');
+const serviceSelect = document.getElementById('contact-service');
+const messageTextarea = document.getElementById('contact-message');
+
+/* --------------------------------------------------------------------------
+   3. Portfolio Indexing & State
+   -------------------------------------------------------------------------- */
+const PAGE_SIZE = 12;
+const allItemsMap = new Map();
+const categoryLists = {
+  logo: PORTFOLIO_BY_CATEGORY.logo || [],
+  poster: PORTFOLIO_BY_CATEGORY.poster || [],
+  brochure: PORTFOLIO_BY_CATEGORY.brochure || [],
+  packaging: PORTFOLIO_BY_CATEGORY.packaging || [],
+  other: PORTFOLIO_BY_CATEGORY.other || [],
+};
+
+Object.values(categoryLists).forEach((list) => {
+  list.forEach((item) => {
+    item._searchText = normalizeVi(`${item.title} ${item.sector} ${item.categoryLabel} ${item.solution}`);
+    allItemsMap.set(item.id, item);
+  });
+});
+
+const featuredSet = new Set(FEATURED_PROJECT_IDS);
+const featuredItems = FEATURED_PROJECT_IDS.map((id) => allItemsMap.get(id)).filter(Boolean);
+const remainingItems = [];
+const catOrder = ['logo', 'packaging', 'brochure', 'poster', 'other'];
+const maxLen = Math.max(...catOrder.map((k) => categoryLists[k].length));
+for (let i = 0; i < maxLen; i += 1) {
+  catOrder.forEach((key) => {
+    const item = categoryLists[key][i];
+    if (item && !featuredSet.has(item.id)) remainingItems.push(item);
+  });
+}
+categoryLists.all = [...featuredItems, ...remainingItems];
+
+const state = {
+  activeCategory: 'all',
+  searchQuery: '',
+  visibleCount: PAGE_SIZE,
+  filteredList: categoryLists.all,
+  lightboxItems: categoryLists.all,
+  lightboxIndex: 0,
+  activeBlogCategory: 'all',
+  currentArticle: null,
+  lastTriggerEl: null,
+};
+
+/* --------------------------------------------------------------------------
+   4. Sticky Header, Scrollspy, Back-to-Top & Mobile Menu
+   -------------------------------------------------------------------------- */
+const observedSections = Array.from(
+  document.querySelectorAll(
+    'section[id="trang-chu"], section[id="dich-vu"], section[id="du-an"], section[id="bang-gia"], section[id="quy-trinh"], section[id="danh-gia"], section[id="blog"], section[id="faq"], section[id="lien-he"]'
+  )
+);
+
+function handleScroll() {
+  const y = window.scrollY || window.pageYOffset;
+  if (header) header.classList.toggle('is-scrolled', y > 16);
+  if (backToTopBtn) backToTopBtn.classList.toggle('is-visible', y > 480);
+}
+
+window.addEventListener('scroll', handleScroll, { passive: true });
+handleScroll();
+
+if ('IntersectionObserver' in window && observedSections.length) {
+  const navObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.id;
+        navLinks.forEach((link) => {
+          link.classList.toggle('is-active', link.getAttribute('href') === `#${id}`);
+        });
+      });
+    },
+    { rootMargin: '-35% 0px -55% 0px', threshold: 0 }
+  );
+  observedSections.forEach((sec) => navObserver.observe(sec));
+}
+
+if (backToTopBtn) {
+  backToTopBtn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+  });
+}
+
+function setMobileMenu(open) {
+  if (!menuToggle || !mobileNav) return;
+  menuToggle.setAttribute('aria-expanded', String(open));
+  mobileNav.classList.toggle('is-open', open);
+  mobileNav.setAttribute('aria-hidden', String(!open));
+  document.body.classList.toggle('no-scroll', open);
+}
+
+if (menuToggle && mobileNav) {
+  menuToggle.addEventListener('click', () => {
+    const isOpen = menuToggle.getAttribute('aria-expanded') === 'true';
+    setMobileMenu(!isOpen);
+  });
+
+  mobileNav.addEventListener('click', (event) => {
+    if (event.target === mobileNav || event.target.closest('a')) {
+      setMobileMenu(false);
+    }
+  });
+}
+
+/* --------------------------------------------------------------------------
+   5. Smooth Jump to Contact Form with Pre-filled Context (CRO Helper)
+   -------------------------------------------------------------------------- */
+function jumpToQuoteForm({ service, message }) {
+  if (service && serviceSelect) {
+    const hasOption = Array.from(serviceSelect.options).some((opt) => opt.value === service);
+    if (hasOption) serviceSelect.value = service;
+  }
+  if (message && messageTextarea) {
+    messageTextarea.value = message;
+  }
+  const contactSection = document.getElementById('lien-he');
+  if (contactSection) {
+    contactSection.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+  }
+  if (contactNameInput) {
+    setTimeout(() => contactNameInput.focus({ preventScroll: true }), 420);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. Portfolio Rendering, Quick Search & Category Filtering
+   -------------------------------------------------------------------------- */
+function getFilteredPortfolio() {
+  const baseList = categoryLists[state.activeCategory] || categoryLists.all;
+  const q = normalizeVi(state.searchQuery);
+  if (!q) return baseList;
+  const tokens = q.split(/\s+/).filter(Boolean);
+  return baseList.filter((item) => tokens.every((tok) => item._searchText.includes(tok)));
+}
+
+function createPortfolioCard(item, indexInList) {
+  const article = document.createElement('article');
+  article.className = 'portfolio-card';
+
+  const trigger = document.createElement('button');
+  trigger.type = 'button';
+  trigger.className = 'portfolio-card__trigger';
+  trigger.dataset.openLightbox = String(indexInList);
+  trigger.setAttribute('aria-label', `Xem chi tiết ${item.title}`);
+
+  const media = document.createElement('div');
+  media.className = 'portfolio-card__media img-skeleton';
+
+  const img = document.createElement('img');
+  img.src = item.src;
+  img.alt = item.alt;
+  img.width = item.width;
+  img.height = item.height;
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.className = 'portfolio-card__img';
+  attachSmartImage(img, media);
+
+  const zoomBadge = document.createElement('span');
+  zoomBadge.className = 'portfolio-card__zoom';
+  zoomBadge.setAttribute('aria-hidden', 'true');
+  zoomBadge.innerHTML =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>';
+
+  media.append(img, zoomBadge);
+
+  const meta = document.createElement('div');
+  meta.className = 'portfolio-card__meta';
+
+  const title = document.createElement('h3');
+  title.className = 'portfolio-card__title';
+  title.textContent = item.title;
+
+  const sub = document.createElement('div');
+  sub.className = 'portfolio-card__sub';
+
+  const sector = document.createElement('span');
+  sector.className = 'portfolio-card__sector';
+  sector.textContent = item.sector;
+
+  const cat = document.createElement('span');
+  cat.className = 'portfolio-card__cat';
+  cat.textContent = item.categoryLabel;
+
+  sub.append(sector, cat);
+  meta.append(title, sub);
+  trigger.append(media, meta);
+  article.appendChild(trigger);
+  return article;
+}
+
+function renderPortfolio() {
+  if (!portfolioGrid) return;
+  state.filteredList = getFilteredPortfolio();
+  const visibleItems = state.filteredList.slice(0, state.visibleCount);
+
+  portfolioGrid.innerHTML = '';
+
+  if (visibleItems.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'portfolio-empty';
+    empty.innerHTML = `
+      <p class="portfolio-empty__title">Chưa tìm thấy dự án khớp từ khóa “${state.searchQuery.replace(/[<>&"]/g, '')}”</p>
+      <p class="portfolio-empty__desc">Thử tìm theo lĩnh vực phổ biến như <strong>F&amp;B</strong>, <strong>Dược phẩm</strong>, <strong>Du lịch</strong>, <strong>Bán lẻ</strong> hoặc xem toàn bộ 165 dự án.</p>
+      <button type="button" class="btn btn--secondary btn--sm" id="portfolio-reset-btn">Xem lại tất cả dự án</button>
+    `;
+    portfolioGrid.appendChild(empty);
+    const resetBtn = empty.querySelector('#portfolio-reset-btn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        state.searchQuery = '';
+        if (portfolioSearchInput) portfolioSearchInput.value = '';
+        if (portfolioSearchClear) portfolioSearchClear.hidden = true;
+        selectPortfolioCategory('all');
+      });
+    }
+  } else {
+    const fragment = document.createDocumentFragment();
+    visibleItems.forEach((item, index) => {
+      fragment.appendChild(createPortfolioCard(item, index));
+    });
+    portfolioGrid.appendChild(fragment);
+  }
+
+  if (portfolioStatus) {
+    if (state.searchQuery.trim()) {
+      portfolioStatus.textContent = `Tìm thấy ${state.filteredList.length} dự án phù hợp với “${state.searchQuery.trim()}”`;
+    } else {
+      portfolioStatus.textContent = `Đang hiển thị ${visibleItems.length} / ${state.filteredList.length} dự án`;
+    }
+  }
+
+  if (loadMoreBtn) {
+    const remaining = state.filteredList.length - visibleItems.length;
+    if (remaining > 0) {
+      loadMoreBtn.hidden = false;
+      loadMoreBtn.textContent = `Xem thêm dự án (còn ${remaining} mẫu)`;
+    } else {
+      loadMoreBtn.hidden = true;
+    }
+  }
+}
+
+function selectPortfolioCategory(categoryKey) {
+  if (!categoryLists[categoryKey]) return;
+  state.activeCategory = categoryKey;
+  state.visibleCount = PAGE_SIZE;
+
+  portfolioTabs.forEach((tab) => {
+    tab.setAttribute('aria-selected', String(tab.dataset.portfolioTab === categoryKey));
+  });
+
+  renderPortfolio();
+}
+
+portfolioTabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    selectPortfolioCategory(tab.dataset.portfolioTab);
+  });
+});
+
+if (portfolioSearchInput) {
+  portfolioSearchInput.addEventListener('input', (event) => {
+    state.searchQuery = event.target.value;
+    state.visibleCount = PAGE_SIZE;
+    if (portfolioSearchClear) {
+      portfolioSearchClear.hidden = state.searchQuery.length === 0;
+    }
+    renderPortfolio();
+  });
+}
+
+if (portfolioSearchClear) {
+  portfolioSearchClear.addEventListener('click', () => {
+    state.searchQuery = '';
+    if (portfolioSearchInput) {
+      portfolioSearchInput.value = '';
+      portfolioSearchInput.focus();
+    }
+    portfolioSearchClear.hidden = true;
+    renderPortfolio();
+  });
+}
+
+if (loadMoreBtn) {
+  loadMoreBtn.addEventListener('click', () => {
+    state.visibleCount += PAGE_SIZE;
+    renderPortfolio();
+  });
+}
+
+/* --------------------------------------------------------------------------
+   7. Mini Case Study Lightbox Modal
+   -------------------------------------------------------------------------- */
+function updateLightboxView() {
+  const item = state.lightboxItems[state.lightboxIndex];
+  if (!item || !lightboxImg) return;
+
+  if (lightboxImgWrap) lightboxImgWrap.classList.remove('is-loaded');
+  delete lightboxImg.dataset.fallbackApplied;
+  lightboxImg.src = item.src;
+  lightboxImg.alt = item.alt;
+  lightboxImg.width = item.width;
+  lightboxImg.height = item.height;
+  attachSmartImage(lightboxImg, lightboxImgWrap);
+
+  if (lightboxCounter) {
+    lightboxCounter.textContent = `${state.lightboxIndex + 1} / ${state.lightboxItems.length}`;
+  }
+  if (csCategory) csCategory.textContent = item.categoryLabel;
+  if (csTitle) csTitle.textContent = item.title;
+  if (csSector) csSector.textContent = item.sector;
+  if (csDeliverables) csDeliverables.textContent = item.deliverables;
+  if (csSolution) csSolution.textContent = item.solution;
+}
+
+function openLightbox(index, triggerEl) {
+  if (!lightbox || !state.filteredList.length) return;
+  state.lightboxItems = state.filteredList;
+  state.lightboxIndex = Math.max(0, Math.min(index, state.lightboxItems.length - 1));
+  state.lastTriggerEl = triggerEl || document.activeElement;
+
+  updateLightboxView();
+  lightbox.classList.add('is-open');
+  lightbox.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('no-scroll');
+  if (lightboxClose) lightboxClose.focus();
+}
+
+function closeLightbox({ restoreFocus = true } = {}) {
+  if (!lightbox || !lightbox.classList.contains('is-open')) return;
+  lightbox.classList.remove('is-open');
+  lightbox.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('no-scroll');
+  if (restoreFocus && state.lastTriggerEl && typeof state.lastTriggerEl.focus === 'function') {
+    state.lastTriggerEl.focus();
+  }
+}
+
+function stepLightbox(delta) {
+  const len = state.lightboxItems.length;
+  if (!len) return;
+  state.lightboxIndex = (state.lightboxIndex + delta + len) % len;
+  updateLightboxView();
+}
+
+if (portfolioGrid) {
+  portfolioGrid.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-open-lightbox]');
+    if (!btn) return;
+    const idx = Number.parseInt(btn.dataset.openLightbox, 10);
+    if (!Number.isNaN(idx)) openLightbox(idx, btn);
+  });
+}
+
+if (lightboxPrev) lightboxPrev.addEventListener('click', () => stepLightbox(-1));
+if (lightboxNext) lightboxNext.addEventListener('click', () => stepLightbox(1));
+if (lightboxClose) lightboxClose.addEventListener('click', () => closeLightbox());
+
+if (csOrderBtn) {
+  csOrderBtn.addEventListener('click', () => {
+    const item = state.lightboxItems[state.lightboxIndex];
+    closeLightbox({ restoreFocus: false });
+    if (item) {
+      jumpToQuoteForm({
+        service: item.serviceValue,
+        message: `Mình muốn tư vấn đặt thiết kế mẫu tương tự: ${item.title} (${item.categoryLabel} – Lĩnh vực: ${item.sector}).`,
+      });
+    }
+  });
+}
+
+if (lightbox) {
+  lightbox.addEventListener('click', (event) => {
+    if (event.target === lightbox) closeLightbox();
+  });
+
+  let touchStartX = 0;
+  lightbox.addEventListener(
+    'touchstart',
+    (event) => {
+      touchStartX = event.changedTouches[0].clientX;
+    },
+    { passive: true }
+  );
+  lightbox.addEventListener(
+    'touchend',
+    (event) => {
+      const diff = event.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(diff) > 48) stepLightbox(diff > 0 ? -1 : 1);
+    },
+    { passive: true }
+  );
+}
+
+/* --------------------------------------------------------------------------
+   8. F99-Style Blog Filter, Article Reader Modal & Dynamic Article SEO
+   -------------------------------------------------------------------------- */
+const articlesById = new Map(BLOG_ARTICLES.map((a) => [a.id, a]));
+
+function createBlogCard(article) {
+  const card = document.createElement('article');
+  card.className = 'blog-card';
+
+  const media = document.createElement('div');
+  media.className = 'blog-card__media img-skeleton';
+
+  const img = document.createElement('img');
+  img.src = article.image;
+  img.alt = article.imageAlt;
+  img.width = article.imageWidth;
+  img.height = article.imageHeight;
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.className = 'blog-card__img';
+  attachSmartImage(img, media);
+  media.appendChild(img);
+
+  const body = document.createElement('div');
+  body.className = 'blog-card__body';
+
+  const meta = document.createElement('div');
+  meta.className = 'blog-card__meta';
+  meta.innerHTML = `<span class="blog-card__tag">${article.categoryLabel}</span><span>${article.readTime}</span><span>${article.dateDisplay}</span>`;
+
+  const title = document.createElement('h3');
+  title.className = 'blog-card__title';
+  title.textContent = article.title;
+
+  const excerpt = document.createElement('p');
+  excerpt.className = 'blog-card__excerpt';
+  excerpt.textContent = article.summary;
+
+  const footer = document.createElement('div');
+  footer.className = 'blog-card__footer';
+
+  const author = document.createElement('span');
+  author.className = 'blog-card__author';
+  author.textContent = article.author;
+
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'blog-card__btn';
+  btn.dataset.openArticle = article.id;
+  btn.innerHTML =
+    'Đọc bài viết <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>';
+
+  footer.append(author, btn);
+  body.append(meta, title, excerpt, footer);
+  card.append(media, body);
+  return card;
+}
+
+function renderBlogGrid(categoryKey) {
+  if (!blogGrid) return;
+  state.activeBlogCategory = categoryKey;
+
+  blogTabs.forEach((tab) => {
+    tab.setAttribute('aria-selected', String(tab.dataset.blogTab === categoryKey));
+  });
+
+  const filtered =
+    categoryKey === 'all'
+      ? BLOG_ARTICLES
+      : BLOG_ARTICLES.filter((a) => a.category === categoryKey);
+
+  const fragment = document.createDocumentFragment();
+  filtered.forEach((article) => fragment.appendChild(createBlogCard(article)));
+  blogGrid.innerHTML = '';
+  blogGrid.appendChild(fragment);
+}
+
+blogTabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    renderBlogGrid(tab.dataset.blogTab);
+  });
+});
+
+function setArticleSeo(article) {
+  let schemaScript = document.getElementById('dynamic-article-schema');
+
+  if (!article) {
+    document.title = BASE_TITLE;
+    if (metaDescEl) metaDescEl.setAttribute('content', BASE_DESCRIPTION);
+    if (schemaScript) schemaScript.remove();
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('bai-viet')) {
+      url.searchParams.delete('bai-viet');
+      window.history.replaceState({}, '', url.pathname + url.hash);
+    }
+    return;
+  }
+
+  document.title = article.seoTitle || `${article.title} | Gana Design`;
+  if (metaDescEl) {
+    metaDescEl.setAttribute('content', article.seoDescription || article.summary);
+  }
+
+  const articleUrl = `https://www.ganadesign.com/?bai-viet=${encodeURIComponent(article.slug)}`;
+  const schemaObj = {
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: article.title,
+    description: article.seoDescription || article.summary,
+    image: `https://www.ganadesign.com${article.image}`,
+    datePublished: article.date,
+    dateModified: article.date,
+    inLanguage: 'vi',
+    author: {
+      '@type': 'Organization',
+      name: article.author,
+      url: 'https://www.ganadesign.com/',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'Gana Design',
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://www.ganadesign.com/icons/favicon.png',
+      },
+    },
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': articleUrl,
+    },
+  };
+
+  if (!schemaScript) {
+    schemaScript = document.createElement('script');
+    schemaScript.type = 'application/ld+json';
+    schemaScript.id = 'dynamic-article-schema';
+    document.head.appendChild(schemaScript);
+  }
+  schemaScript.textContent = JSON.stringify(schemaObj);
+
+  const url = new URL(window.location.href);
+  url.searchParams.set('bai-viet', article.slug);
+  window.history.replaceState({}, '', `${url.pathname}?${url.searchParams.toString()}`);
+}
+
+function openArticle(articleId, triggerEl) {
+  const article = articlesById.get(articleId);
+  if (!article || !articleModal) return;
+
+  state.currentArticle = article;
+  if (triggerEl) state.lastTriggerEl = triggerEl;
+
+  if (articleCoverWrap) articleCoverWrap.classList.remove('is-loaded');
+  if (articleCover) {
+    delete articleCover.dataset.fallbackApplied;
+    articleCover.src = article.image;
+    articleCover.alt = article.imageAlt;
+    articleCover.width = article.imageWidth;
+    articleCover.height = article.imageHeight;
+    attachSmartImage(articleCover, articleCoverWrap);
+  }
+
+  if (articleTag) articleTag.textContent = article.categoryLabel;
+  if (articleAuthor) articleAuthor.textContent = article.author;
+  if (articleDate) articleDate.textContent = article.dateDisplay;
+  if (articleReadTime) articleReadTime.textContent = article.readTime;
+  if (articleTitle) articleTitle.textContent = article.title;
+  if (articleLead) articleLead.textContent = article.summary;
+
+  if (articleCallout) {
+    articleCallout.innerHTML = `<span class="article-callout__label">Góc nhìn chuyên gia Gana Design</span>${article.callout}`;
+  }
+
+  // Table of Contents + Rich Body
+  if (articleTocList) articleTocList.innerHTML = '';
+  if (articleBody) articleBody.innerHTML = '';
+
+  (article.sections || []).forEach((sec) => {
+    const secDomId = `article-sec-${sec.id}`;
+
+    if (articleTocList) {
+      const li = document.createElement('li');
+      const tocBtn = document.createElement('button');
+      tocBtn.type = 'button';
+      tocBtn.className = 'article-toc__link';
+      tocBtn.textContent = sec.heading;
+      tocBtn.addEventListener('click', () => {
+        const target = document.getElementById(secDomId);
+        if (target) target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'start' });
+      });
+      li.appendChild(tocBtn);
+      articleTocList.appendChild(li);
+    }
+
+    if (articleBody) {
+      const block = document.createElement('div');
+      block.className = 'article-dialog__section';
+      block.id = secDomId;
+
+      const h4 = document.createElement('h4');
+      h4.textContent = sec.heading;
+      block.appendChild(h4);
+
+      (sec.paragraphs || []).forEach((text) => {
+        const p = document.createElement('p');
+        p.textContent = text;
+        block.appendChild(p);
+      });
+
+      if (sec.bullets && sec.bullets.length) {
+        const ul = document.createElement('ul');
+        ul.className = 'article-dialog__bullets';
+        sec.bullets.forEach((bHtml) => {
+          const li = document.createElement('li');
+          li.innerHTML = bHtml;
+          ul.appendChild(li);
+        });
+        block.appendChild(ul);
+      }
+
+      articleBody.appendChild(block);
+    }
+  });
+
+  // Related Articles (same category first, then others, up to 2 items)
+  if (articleRelatedGrid) {
+    const related = BLOG_ARTICLES.filter((a) => a.id !== article.id)
+      .sort((a, b) => Number(b.category === article.category) - Number(a.category === article.category))
+      .slice(0, 2);
+
+    articleRelatedGrid.innerHTML = '';
+    related.forEach((rel) => {
+      const relBtn = document.createElement('button');
+      relBtn.type = 'button';
+      relBtn.className = 'article-related__card';
+      relBtn.dataset.openArticle = rel.id;
+
+      const thumb = document.createElement('img');
+      thumb.src = rel.image;
+      thumb.alt = rel.imageAlt;
+      thumb.width = 72;
+      thumb.height = 54;
+      thumb.loading = 'lazy';
+      thumb.className = 'article-related__thumb';
+      attachSmartImage(thumb);
+
+      const info = document.createElement('div');
+      info.innerHTML = `<span class="blog-card__tag">${rel.categoryLabel}</span><p class="article-related__name">${rel.title}</p>`;
+
+      relBtn.append(thumb, info);
+      articleRelatedGrid.appendChild(relBtn);
+    });
+  }
+
+  articleModal.classList.add('is-open');
+  articleModal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('no-scroll');
+  if (articleDialog) articleDialog.scrollTop = 0;
+  setArticleSeo(article);
+  if (articleClose) articleClose.focus();
+}
+
+function closeArticle({ restoreFocus = true } = {}) {
+  if (!articleModal || !articleModal.classList.contains('is-open')) return;
+  articleModal.classList.remove('is-open');
+  articleModal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('no-scroll');
+  state.currentArticle = null;
+  setArticleSeo(null);
+  if (restoreFocus && state.lastTriggerEl && typeof state.lastTriggerEl.focus === 'function') {
+    state.lastTriggerEl.focus();
+  }
+}
+
+document.addEventListener('click', (event) => {
+  const openArticleTrigger = event.target.closest('[data-open-article]');
+  if (openArticleTrigger) {
+    openArticle(openArticleTrigger.dataset.openArticle, openArticleTrigger);
+    return;
+  }
+
+  const filterJump = event.target.closest('[data-jump-category]');
+  if (filterJump) {
+    state.searchQuery = '';
+    if (portfolioSearchInput) portfolioSearchInput.value = '';
+    if (portfolioSearchClear) portfolioSearchClear.hidden = true;
+    selectPortfolioCategory(filterJump.dataset.jumpCategory);
+    return;
+  }
+
+  const packageTrigger = event.target.closest('[data-select-package]');
+  if (packageTrigger) {
+    event.preventDefault();
+    jumpToQuoteForm({
+      service: packageTrigger.dataset.selectService || 'Logo & Nhận diện',
+      message: `Mình quan tâm đến ${packageTrigger.dataset.selectPackage}. Nhờ Gana Design tư vấn chi tiết quy trình và báo giá ưu đãi.`,
+    });
+    return;
+  }
+
+  const serviceTrigger = event.target.closest('[data-select-service]');
+  if (serviceTrigger && serviceSelect) {
+    serviceSelect.value = serviceTrigger.dataset.selectService;
+  }
+});
+
+if (articleClose) articleClose.addEventListener('click', () => closeArticle());
+if (articleModal) {
+  articleModal.addEventListener('click', (event) => {
+    if (event.target === articleModal) closeArticle();
+  });
+}
+if (articleQuoteBtn) {
+  articleQuoteBtn.addEventListener('click', (event) => {
+    event.preventDefault();
+    const current = state.currentArticle;
+    closeArticle({ restoreFocus: false });
+    jumpToQuoteForm({
+      service: current ? current.serviceValue : 'Logo & Nhận diện',
+      message: current
+        ? `Mình vừa đọc bài viết “${current.title}” và muốn nhận tư vấn thiết kế miễn phí.`
+        : '',
+    });
+  });
+}
+
+/* --------------------------------------------------------------------------
+   9. FAQ Accordion Interactions
+   -------------------------------------------------------------------------- */
+document.querySelectorAll('[data-faq-trigger]').forEach((trigger) => {
+  trigger.addEventListener('click', () => {
+    const item = trigger.closest('.faq-item');
+    const panelId = trigger.getAttribute('aria-controls');
+    const panel = panelId ? document.getElementById(panelId) : null;
+    if (!item || !panel) return;
+
+    const isExpanded = trigger.getAttribute('aria-expanded') === 'true';
+    trigger.setAttribute('aria-expanded', String(!isExpanded));
+    item.classList.toggle('is-open', !isExpanded);
+    panel.hidden = isExpanded;
+  });
+});
+
+/* --------------------------------------------------------------------------
+   10. Global Keyboard, Legacy Hash & Deep-Link Article Support
+   -------------------------------------------------------------------------- */
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    closeLightbox();
+    closeArticle();
+    setMobileMenu(false);
+  } else if (lightbox && lightbox.classList.contains('is-open')) {
+    if (event.key === 'ArrowLeft') stepLightbox(-1);
+    if (event.key === 'ArrowRight') stepLightbox(1);
+  }
+});
+
+function handleRouteParams() {
+  const hashMap = {
+    '#logo-design': 'logo',
+    '#banners-posters': 'poster',
+    '#catalogues-brochures': 'brochure',
+    '#packaging-design': 'packaging',
+    '#other-designs': 'other',
+  };
+  const hash = window.location.hash;
+  if (hashMap[hash]) {
+    selectPortfolioCategory(hashMap[hash]);
+    const target = document.getElementById('du-an');
+    if (target) target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+  } else if (hash === '#register') {
+    const target = document.getElementById('lien-he');
+    if (target) target.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const articleSlug = params.get('bai-viet');
+  if (articleSlug && articlesById.has(articleSlug)) {
+    openArticle(articleSlug);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   11. Scroll Reveal & Stat Counters
+   -------------------------------------------------------------------------- */
+const revealEls = Array.from(document.querySelectorAll('.reveal'));
+if ('IntersectionObserver' in window && !prefersReducedMotion) {
+  const revealObserver = new IntersectionObserver(
+    (entries, observer) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
+      });
+    },
+    { rootMargin: '0px 0px -60px 0px', threshold: 0.08 }
+  );
+  revealEls.forEach((el) => revealObserver.observe(el));
+} else {
+  revealEls.forEach((el) => el.classList.add('is-visible'));
+}
+
+const counterEls = Array.from(document.querySelectorAll('[data-counter-target]'));
+if ('IntersectionObserver' in window && !prefersReducedMotion && counterEls.length) {
+  const counterObserver = new IntersectionObserver(
+    (entries, observer) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target;
+        const target = Number.parseInt(el.dataset.counterTarget, 10);
+        const suffix = el.dataset.counterSuffix || '';
+        const duration = 850;
+        const start = performance.now();
+
+        function tick(now) {
+          const progress = Math.min((now - start) / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          el.textContent = `${Math.round(eased * target)}${suffix}`;
+          if (progress < 1) requestAnimationFrame(tick);
+        }
+
+        requestAnimationFrame(tick);
+        observer.unobserve(el);
+      });
+    },
+    { threshold: 0.4 }
+  );
+  counterEls.forEach((el) => counterObserver.observe(el));
+}
+
+/* --------------------------------------------------------------------------
+   12. Contact Form Progressive Formspree Submission
+   -------------------------------------------------------------------------- */
+function showFormStatus(type, message) {
+  if (!formStatus) return;
+  formStatus.textContent = message;
+  formStatus.className = `form-status is-visible form-status--${type}`;
+}
+
+if (contactForm) {
+  contactForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    const phoneInput = contactForm.querySelector('[name="phone"]');
+    const nameVal = contactNameInput ? contactNameInput.value.trim() : '';
+    const phoneVal = phoneInput ? phoneInput.value.trim() : '';
+
+    if (!nameVal) {
+      showFormStatus('error', 'Vui lòng nhập họ tên để Gana Design tiện xưng hô.');
+      if (contactNameInput) contactNameInput.focus();
+      return;
+    }
+
+    const digits = phoneVal.replace(/\D/g, '');
+    if (digits.length < 9 || digits.length > 12) {
+      showFormStatus('error', 'Vui lòng nhập số điện thoại hợp lệ (9–12 chữ số).');
+      if (phoneInput) phoneInput.focus();
+      return;
+    }
+
+    const originalText = formSubmitBtn ? formSubmitBtn.textContent : '';
+    if (formSubmitBtn) {
+      formSubmitBtn.disabled = true;
+      formSubmitBtn.textContent = 'Đang gửi yêu cầu...';
+    }
+
+    try {
+      const response = await fetch(contactForm.action, {
+        method: 'POST',
+        body: new FormData(contactForm),
+        headers: { Accept: 'application/json' },
+      });
+
+      if (response.ok) {
+        contactForm.reset();
+        showFormStatus(
+          'success',
+          'Cảm ơn bạn đã gửi yêu cầu! Chuyên viên Gana Design sẽ liên hệ tư vấn và gửi báo giá trong vòng 15 phút.'
+        );
+      } else {
+        showFormStatus(
+          'error',
+          'Không thể gửi yêu cầu lúc này. Bạn vui lòng gọi trực tiếp Hotline 0902 979 699 hoặc nhắn Zalo để được hỗ trợ ngay.'
+        );
+      }
+    } catch (_err) {
+      showFormStatus(
+        'error',
+        'Kết nối mạng gặp gián đoạn. Bạn vui lòng thử lại hoặc liên hệ trực tiếp qua Hotline/Zalo 0902 979 699.'
+      );
+    } finally {
+      if (formSubmitBtn) {
+        formSubmitBtn.disabled = false;
+        formSubmitBtn.textContent = originalText;
+      }
+    }
+  });
+}
+
+// Initial hydration
+renderPortfolio();
+renderBlogGrid('all');
+handleRouteParams();
+window.addEventListener('hashchange', handleRouteParams);
