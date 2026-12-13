@@ -36,6 +36,7 @@ function buildRouteBannerHtml(route) {
     .join('<li aria-hidden="true">/</li>');
 
   const quickLinks = [
+    { path: '/kho-do-hoa-2tb', label: 'Kho Đồ Hoạ 2TB · 199K' },
     { path: '/dich-vu/thiet-ke-logo', label: 'Thiết kế Logo' },
     { path: '/dich-vu/thiet-ke-bao-bi', label: 'Thiết kế Bao bì' },
     { path: '/dich-vu/catalogue-profile', label: 'Catalogue & Profile' },
@@ -57,8 +58,11 @@ function buildRouteBannerHtml(route) {
           <h1 class="route-hero__title">${escapeHtml(route.h1)}</h1>
           <p class="route-hero__lead">${escapeHtml(route.lead)}</p>
           <div class="route-hero__actions">
-            <a class="btn btn--primary" href="#uoc-tinh-chi-phi">Ước tính chi phí nhanh</a>
-            <a class="btn btn--secondary" href="#lien-he">Nhận báo giá trong 15 phút</a>
+            ${
+              route.path === '/kho-do-hoa-2tb'
+                ? '<button type="button" class="btn btn--primary" data-open-vault-modal>Mua ngay 199.000đ · Mở Drive ngay</button><a class="btn btn--secondary" href="#kho-do-hoa-2tb">Xem chi tiết 31 thư mục 2TB</a>'
+                : '<a class="btn btn--primary" href="#uoc-tinh-chi-phi">Ước tính chi phí nhanh</a><a class="btn btn--secondary" href="#lien-he">Nhận báo giá trong 15 phút</a>'
+            }
           </div>
           <nav class="route-switcher" aria-label="Chuyển nhanh trang dịch vụ">${quickLinks}</nav>
         </div>
@@ -73,16 +77,42 @@ function buildRouteJsonLd(route) {
     item: `${SITE_ORIGIN}${c.path}`,
   }));
 
+  const primaryNode =
+    route.schemaType === 'Product'
+      ? {
+          '@type': 'Product',
+          '@id': `${route.canonical}#product`,
+          name: route.serviceName || route.h1,
+          description: route.description,
+          image: `${SITE_ORIGIN}/images/og-image.jpg`,
+          sku: 'GANA-VIP-2TB',
+          brand: {
+            '@type': 'Brand',
+            name: 'Gana Design',
+          },
+          offers: {
+            '@type': 'Offer',
+            url: route.canonical,
+            priceCurrency: route.productCurrency || 'VND',
+            price: route.productPrice || '199000',
+            priceValidUntil: '2026-12-31',
+            availability: 'https://schema.org/InStock',
+            itemCondition: 'https://schema.org/NewCondition',
+            seller: { '@id': `${SITE_ORIGIN}/#organization` },
+          },
+        }
+      : {
+          '@type': route.schemaType || 'WebPage',
+          '@id': `${route.canonical}#main`,
+          name: route.h1,
+          description: route.description,
+          url: route.canonical,
+          provider: { '@id': `${SITE_ORIGIN}/#organization` },
+          areaServed: { '@type': 'Country', name: 'Vietnam' },
+        };
+
   const graph = [
-    {
-      '@type': route.schemaType || 'WebPage',
-      '@id': `${route.canonical}#main`,
-      name: route.h1,
-      description: route.description,
-      url: route.canonical,
-      provider: { '@id': `${SITE_ORIGIN}/#organization` },
-      areaServed: { '@type': 'Country', name: 'Vietnam' },
-    },
+    primaryNode,
     {
       '@type': 'BreadcrumbList',
       itemListElement: breadcrumbItems,

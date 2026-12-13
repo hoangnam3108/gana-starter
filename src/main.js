@@ -16,6 +16,11 @@ import {
 } from './data/portfolioData.js';
 import { BLOG_ARTICLES } from './data/blogData.js';
 import { SEO_ROUTES, normalizeRoutePath } from './data/routesData.js';
+import {
+  VAULT_CATEGORIES,
+  VAULT_PAYMENT_CONFIG,
+  buildVietQrUrl,
+} from './data/vault2tbData.js';
 
 document.documentElement.classList.add('js-ready');
 
@@ -1314,6 +1319,7 @@ function buildRouteBannerMarkup(route) {
     .join('<li aria-hidden="true">/</li>');
 
   const pills = [
+    { path: '/kho-do-hoa-2tb', label: 'Kho Đồ Hoạ 2TB · 199K' },
     { path: '/dich-vu/thiet-ke-logo', label: 'Thiết kế Logo' },
     { path: '/dich-vu/thiet-ke-bao-bi', label: 'Thiết kế Bao bì' },
     { path: '/dich-vu/catalogue-profile', label: 'Catalogue & Profile' },
@@ -1326,16 +1332,18 @@ function buildRouteBannerMarkup(route) {
     )
     .join('');
 
+  const actionsMarkup =
+    route.path === '/kho-do-hoa-2tb'
+      ? '<button type="button" class="btn btn--primary" data-open-vault-modal>Mua ngay 199.000đ · Mở Drive ngay</button><a class="btn btn--secondary" href="#kho-do-hoa-2tb">Xem chi tiết 31 thư mục 2TB</a>'
+      : '<a class="btn btn--primary" href="#uoc-tinh-chi-phi">Ước tính chi phí nhanh</a><a class="btn btn--secondary" href="#lien-he">Nhận báo giá trong 15 phút</a>';
+
   return `<section class="route-hero" id="route-banner" data-active-route="${route.path}">
     <div class="container">
       <nav class="route-breadcrumb" aria-label="Breadcrumb"><ol>${crumbs}</ol></nav>
       <p class="section-eyebrow">${route.eyebrow}</p>
       <h1 class="route-hero__title">${route.h1}</h1>
       <p class="route-hero__lead">${route.lead}</p>
-      <div class="route-hero__actions">
-        <a class="btn btn--primary" href="#uoc-tinh-chi-phi">Ước tính chi phí nhanh</a>
-        <a class="btn btn--secondary" href="#lien-he">Nhận báo giá trong 15 phút</a>
-      </div>
+      <div class="route-hero__actions">${actionsMarkup}</div>
       <nav class="route-switcher" aria-label="Chuyển nhanh trang dịch vụ">${pills}</nav>
     </div>
   </section>`;
@@ -1359,6 +1367,35 @@ function applyRoute(rawPathname, { push = false, scroll = true } = {}) {
   if (ogDescEl) ogDescEl.setAttribute('content', route.description);
   if (twTitleEl) twTitleEl.setAttribute('content', route.title);
   if (twDescEl) twDescEl.setAttribute('content', route.description);
+
+  // Sync dynamic Product JSON-LD when navigating to /kho-do-hoa-2tb
+  let routeSchemaEl = document.getElementById('dynamic-route-product-schema');
+  if (route.schemaType === 'Product') {
+    if (!routeSchemaEl) {
+      routeSchemaEl = document.createElement('script');
+      routeSchemaEl.type = 'application/ld+json';
+      routeSchemaEl.id = 'dynamic-route-product-schema';
+      document.head.appendChild(routeSchemaEl);
+    }
+    routeSchemaEl.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: route.serviceName,
+      description: route.description,
+      image: 'https://www.ganadesign.com/images/og-image.jpg',
+      sku: 'GANA-VIP-2TB',
+      brand: { '@type': 'Brand', name: 'Gana Design' },
+      offers: {
+        '@type': 'Offer',
+        url: route.canonical,
+        priceCurrency: 'VND',
+        price: '199000',
+        availability: 'https://schema.org/InStock',
+      },
+    });
+  } else if (routeSchemaEl) {
+    routeSchemaEl.remove();
+  }
 
   // Sync active nav link styling
   navLinks.forEach((link) => {
@@ -1410,12 +1447,258 @@ window.addEventListener('popstate', () => {
 });
 
 /* --------------------------------------------------------------------------
+   9.9 Kho Tài Nguyên Đồ Hoạ VIP 2TB (Explorer Tabs + 2-Step Drive Checkout)
+   -------------------------------------------------------------------------- */
+const vaultTabs = Array.from(document.querySelectorAll('[data-vault-tab]'));
+const vaultPanelIntro = document.getElementById('vault-panel-intro');
+const vaultFoldersGrid = document.getElementById('vault-folders-grid');
+const vaultModal = document.getElementById('vault-checkout-modal');
+const vaultModalClose = document.getElementById('vault-modal-close');
+
+const vaultById = new Map(VAULT_CATEGORIES.map((c) => [c.id, c]));
+
+function renderVaultCategory(catId) {
+  const cat = vaultById.get(catId) || VAULT_CATEGORIES[0];
+  if (!cat || !vaultFoldersGrid) return;
+
+  vaultTabs.forEach((tab) => {
+    tab.setAttribute('aria-selected', String(tab.dataset.vaultTab === cat.id));
+  });
+
+  if (vaultPanelIntro) vaultPanelIntro.textContent = cat.desc;
+
+  const frag = document.createDocumentFragment();
+  cat.folders.forEach((folder) => {
+    const card = document.createElement('article');
+    card.className = 'vault-folder-card';
+    card.innerHTML = `
+      <span class="vault-folder-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      </span>
+      <div>
+        <h4 class="vault-folder-name">${folder.name}</h4>
+        <span class="vault-folder-formats">${folder.formats}</span>
+        <p class="vault-folder-note">${folder.note}</p>
+      </div>
+    `;
+    frag.appendChild(card);
+  });
+
+  vaultFoldersGrid.innerHTML = '';
+  vaultFoldersGrid.appendChild(frag);
+}
+
+vaultTabs.forEach((tab) => {
+  tab.addEventListener('click', () => {
+    renderVaultCategory(tab.dataset.vaultTab);
+  });
+});
+
+function openVaultModal(triggerEl) {
+  if (!vaultModal) return;
+  state.lastTriggerEl = triggerEl || document.activeElement;
+  vaultModal.classList.add('is-open');
+  vaultModal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('no-scroll');
+  const emailField = vaultModal.querySelector('input[name="gmail"]');
+  if (emailField) {
+    setTimeout(() => emailField.focus(), 120);
+  }
+}
+
+function closeVaultModal() {
+  if (!vaultModal || !vaultModal.classList.contains('is-open')) return;
+  vaultModal.classList.remove('is-open');
+  vaultModal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('no-scroll');
+  if (state.lastTriggerEl && typeof state.lastTriggerEl.focus === 'function') {
+    state.lastTriggerEl.focus();
+  }
+}
+
+document.addEventListener('click', (event) => {
+  const openBtn = event.target.closest('[data-open-vault-modal]');
+  if (openBtn) {
+    openVaultModal(openBtn);
+  }
+});
+
+if (vaultModalClose) vaultModalClose.addEventListener('click', closeVaultModal);
+if (vaultModal) {
+  vaultModal.addEventListener('click', (event) => {
+    if (event.target === vaultModal) closeVaultModal();
+  });
+}
+
+function initVaultCheckout(widget) {
+  const step1 = widget.querySelector('[data-vault-step="1"]');
+  const step2 = widget.querySelector('[data-vault-step="2"]');
+  const form = widget.querySelector('[data-vault-form]');
+  const emailInput = widget.querySelector('input[name="gmail"]');
+  const phoneInput = widget.querySelector('input[name="phone"]');
+  const emailHint = widget.querySelector('[data-vault-email-hint]');
+  const errorBox = widget.querySelector('[data-vault-error]');
+  const submitBtn = widget.querySelector('[data-vault-submit]');
+
+  const confirmEmailEl = widget.querySelector('[data-vault-confirm-email]');
+  const qrImg = widget.querySelector('[data-vault-qr]');
+  const bankNameEl = widget.querySelector('[data-vault-bank-name]');
+  const accountNoEl = widget.querySelector('[data-vault-account-no]');
+  const accountNameEl = widget.querySelector('[data-vault-account-name]');
+  const memoEl = widget.querySelector('[data-vault-memo]');
+  const copyAcctBtn = widget.querySelector('[data-vault-copy-acct]');
+  const copyMemoBtn = widget.querySelector('[data-vault-copy-memo]');
+  const zaloBtn = widget.querySelector('[data-vault-zalo-confirm]');
+  const editBtn = widget.querySelector('[data-vault-edit]');
+
+  if (bankNameEl) bankNameEl.textContent = VAULT_PAYMENT_CONFIG.BANK_NAME;
+  if (accountNoEl) accountNoEl.textContent = VAULT_PAYMENT_CONFIG.ACCOUNT_NO;
+  if (accountNameEl) accountNameEl.textContent = VAULT_PAYMENT_CONFIG.ACCOUNT_NAME;
+
+  let currentOrder = { email: '', phone: '', memo: '' };
+
+  function showWidgetError(msg) {
+    if (!errorBox) return;
+    if (!msg) {
+      errorBox.className = 'form-status';
+      errorBox.textContent = '';
+      return;
+    }
+    errorBox.textContent = msg;
+    errorBox.className = 'form-status is-visible form-status--error';
+  }
+
+  if (emailInput && emailHint) {
+    emailInput.addEventListener('input', () => {
+      const val = emailInput.value.trim().toLowerCase();
+      if (val && val.includes('@') && !val.endsWith('@gmail.com')) {
+        emailHint.textContent = 'Lưu ý: Kho 2TB chia sẻ trên Google Drive — khuyến nghị dùng đúng @gmail.com để truy cập nhanh nhất!';
+        emailHint.classList.add('vault-hint--warn');
+      } else {
+        emailHint.textContent = 'Vui lòng nhập chính xác địa chỉ @gmail.com để được add vào kho Drive trong 5 phút.';
+        emailHint.classList.remove('vault-hint--warn');
+      }
+    });
+  }
+
+  if (form) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      showWidgetError('');
+
+      const email = emailInput ? emailInput.value.trim().toLowerCase() : '';
+      const phone = phoneInput ? phoneInput.value.trim() : '';
+      const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+
+      if (!emailValid) {
+        showWidgetError('Vui lòng nhập địa chỉ Gmail hợp lệ (VD: tenban@gmail.com) để nhận quyền Google Drive.');
+        if (emailInput) emailInput.focus();
+        return;
+      }
+
+      const digits = phone.replace(/\D/g, '');
+      if (digits.length < 9 || digits.length > 12) {
+        showWidgetError('Vui lòng nhập số điện thoại / Zalo hợp lệ (9–12 chữ số).');
+        if (phoneInput) phoneInput.focus();
+        return;
+      }
+
+      const transferMemo = `GANA2TB ${email}`;
+      currentOrder = { email, phone, memo: transferMemo };
+
+      // Record order silently to existing Formspree endpoint
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Đang tạo mã VietQR...';
+      }
+
+      try {
+        const fd = new FormData();
+        fd.append('order_type', VAULT_PAYMENT_CONFIG.PRODUCT_NAME);
+        fd.append('gmail', email);
+        fd.append('phone', phone);
+        fd.append('amount', '199.000đ');
+        fd.append('transfer_memo', transferMemo);
+        fd.append('message', `Đơn đăng ký Kho Đồ Hoạ VIP 2TB (199k) | Gmail Drive: ${email} | SĐT/Zalo: ${phone} | Nội dung CK: ${transferMemo}`);
+
+        await fetch(VAULT_PAYMENT_CONFIG.FORMSPREE_ENDPOINT, {
+          method: 'POST',
+          body: fd,
+          headers: { Accept: 'application/json' },
+        }).catch(() => null);
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Tiếp tục thanh toán 199k →';
+        }
+      }
+
+      if (confirmEmailEl) confirmEmailEl.textContent = email;
+      if (memoEl) memoEl.textContent = transferMemo;
+      if (qrImg) {
+        delete qrImg.dataset.fallbackApplied;
+        qrImg.src = buildVietQrUrl(transferMemo);
+        attachSmartImage(qrImg);
+      }
+
+      if (step1) step1.hidden = true;
+      if (step2) step2.hidden = false;
+      showToast('Đã tạo mã QR thanh toán 199.000đ & lưu thông tin đơn hàng!');
+    });
+  }
+
+  if (copyAcctBtn) {
+    copyAcctBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(VAULT_PAYMENT_CONFIG.ACCOUNT_NO);
+      } catch {
+        // ignore clipboard restrictions
+      }
+      showToast(`Đã sao chép số tài khoản: ${VAULT_PAYMENT_CONFIG.ACCOUNT_NO}`);
+    });
+  }
+
+  if (copyMemoBtn) {
+    copyMemoBtn.addEventListener('click', async () => {
+      if (!currentOrder.memo) return;
+      try {
+        await navigator.clipboard.writeText(currentOrder.memo);
+      } catch {
+        // ignore
+      }
+      showToast(`Đã sao chép nội dung CK: ${currentOrder.memo}`);
+    });
+  }
+
+  if (zaloBtn) {
+    zaloBtn.addEventListener('click', () => {
+      const zaloMsg = `Chào Gana Design, mình vừa thanh toán 199k mua Kho Đồ Hoạ 2TB. Add giúp mình Gmail: ${currentOrder.email} vào Drive nhé!`;
+      copyAndOpenZalo(
+        zaloMsg,
+        'Đã chép tin nhắn xác nhận — dán vào khung chat Zalo để được Add Gmail vào Drive ngay!'
+      );
+    });
+  }
+
+  if (editBtn) {
+    editBtn.addEventListener('click', () => {
+      if (step2) step2.hidden = true;
+      if (step1) step1.hidden = false;
+      if (emailInput) emailInput.focus();
+    });
+  }
+}
+
+document.querySelectorAll('[data-vault-checkout]').forEach((widget) => initVaultCheckout(widget));
+
+/* --------------------------------------------------------------------------
    10. Global Keyboard, Legacy Hash & Deep-Link Article Support
    -------------------------------------------------------------------------- */
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {
     closeLightbox();
     closeArticle();
+    closeVaultModal();
     setMobileMenu(false);
   } else if (lightbox && lightbox.classList.contains('is-open')) {
     if (event.key === 'ArrowLeft') stepLightbox(-1);
@@ -1574,6 +1857,7 @@ PORTFOLIO_CATEGORIES.forEach((cat) => {
 // Initial hydration
 applyRoute(window.location.pathname, { push: false, scroll: false });
 renderBlogGrid('all');
+renderVaultCategory('tools');
 renderMoodboardBar();
 renderCalculator();
 handleRouteParams();

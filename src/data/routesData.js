@@ -124,6 +124,28 @@ export const SEO_ROUTES = {
     schemaType: 'Blog',
     serviceName: 'Blog Kiến Thức Thiết Kế Gana Design',
   },
+  '/kho-do-hoa-2tb': {
+    path: '/kho-do-hoa-2tb',
+    canonical: `${SITE_ORIGIN}/kho-do-hoa-2tb`,
+    title: 'Kho Tài Nguyên Đồ Hoạ VIP 2TB – Giá 199K Trọn Đời | Gana Design',
+    description:
+      'Sở hữu Kho Tài Nguyên Đồ Hoạ VIP 2TB (AI, PSD, CDR, 10.000 PNG, Tết 2024–2026, Menu, Tranh khổ lớn) chỉ 199.000đ. Add trực tiếp Gmail vào Google Drive, cập nhật trọn đời.',
+    isHome: false,
+    eyebrow: 'Ưu Đãi Đặc Biệt • Giảm 87% Còn 199.000đ',
+    h1: 'Kho Tài Nguyên Đồ Hoạ VIP 2TB – Add Trực Tiếp Gmail Vào Drive Trọn Đời',
+    lead: 'Trọn bộ 2TB file thiết kế gốc phân lớp (AI, PSD, CDR, PNG, JPEG HD & Video nền LED) chọn lọc từ thực tế làm nghề của Gana Design. Thanh toán 1 lần 199.000đ — dùng & cập nhật miễn phí trọn đời.',
+    breadcrumb: [
+      { label: 'Trang chủ', path: '/' },
+      { label: 'Kho Đồ Hoạ VIP 2TB (199K)', path: '/kho-do-hoa-2tb' },
+    ],
+    focusSection: 'kho-do-hoa-2tb',
+    portfolioCategory: 'all',
+    servicePreselect: 'Logo & Nhận diện',
+    schemaType: 'Product',
+    productPrice: '199000',
+    productCurrency: 'VND',
+    serviceName: 'Kho Tài Nguyên Đồ Hoạ VIP 2TB – Trọn Đời',
+  },
 };
 
 export function normalizeRoutePath(pathname) {
